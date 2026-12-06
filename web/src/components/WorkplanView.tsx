@@ -43,7 +43,7 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
           <div className="brand">
             <img
               className="brand-logo"
-              src="/genesis-logo.jpg"
+              src="/genesis-logo.png"
               alt="Genesis Engineering Ltd."
               width={320}
               height={96}
@@ -136,7 +136,7 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
         <div className="footer-brand">
           <img
             className="footer-logo"
-            src="/genesis-logo.jpg"
+            src="/genesis-logo.png"
             alt="Genesis Engineering Ltd."
             width={160}
             height={48}

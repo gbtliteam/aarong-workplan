@@ -90,9 +90,7 @@ h2 {
   width: min(280px, 62vw);
   height: auto;
   object-fit: contain;
-  background: #fff;
-  border-radius: 12px;
-  padding: 0.35rem 0.55rem;
+  background: transparent;
 }
 
 .brand-logo-login {
@@ -131,9 +129,7 @@ h2 {
   width: 132px;
   height: auto;
   object-fit: contain;
-  background: #fff;
-  border-radius: 8px;
-  padding: 0.2rem 0.35rem;
+  background: transparent;
 }
 
 .footer-brand {

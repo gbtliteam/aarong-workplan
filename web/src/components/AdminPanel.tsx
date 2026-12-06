@@ -184,7 +184,7 @@ export function AdminPanel({
         <form className="login-card" onSubmit={login}>
           <img
             className="brand-logo brand-logo-login"
-            src="/genesis-logo.jpg"
+            src="/genesis-logo.png"
             alt="Genesis Engineering Ltd."
             width={240}
             height={72}
