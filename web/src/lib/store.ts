@@ -5,11 +5,23 @@ import type { Workplan } from "./types";
 
 const DATA_PATH = path.join(process.cwd(), "data", "workplan.json");
 const REDIS_KEY = "aarong:workplan";
+const GITHUB_REPO =
+  process.env.GITHUB_REPO || "gtlfilesbd-droid/Aarong-Work-Plan";
+const GITHUB_PATH = process.env.GITHUB_DATA_PATH || "web/data/workplan.json";
+const GITHUB_BRANCH = process.env.GITHUB_BRANCH || "main";
 
 function hasRedis() {
   return Boolean(
     process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
   );
+}
+
+function githubToken() {
+  return process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "";
+}
+
+function hasGitHub() {
+  return Boolean(githubToken());
 }
 
 function redis() {
@@ -41,14 +53,86 @@ async function writeFileStore(data: Workplan) {
   await fs.writeFile(DATA_PATH, JSON.stringify(data, null, 2), "utf8");
 }
 
+type GitHubContentResponse = {
+  sha?: string;
+  content?: string;
+  encoding?: string;
+  message?: string;
+};
+
+async function githubRequest(url: string, init?: RequestInit) {
+  const token = githubToken();
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+    cache: "no-store",
+  });
+  return res;
+}
+
+async function readGitHubStore(): Promise<{ data: Workplan; sha: string }> {
+  const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PATH}?ref=${GITHUB_BRANCH}`;
+  const res = await githubRequest(url);
+  const body = (await res.json()) as GitHubContentResponse;
+
+  if (!res.ok || !body.content || !body.sha) {
+    throw new Error(body.message || "Could not read workplan from GitHub");
+  }
+
+  const decoded = Buffer.from(body.content, "base64").toString("utf8");
+  return { data: JSON.parse(decoded) as Workplan, sha: body.sha };
+}
+
+async function writeGitHubStore(data: Workplan): Promise<Workplan> {
+  const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PATH}`;
+  const current = await readGitHubStore();
+  const content = Buffer.from(JSON.stringify(data, null, 2), "utf8").toString(
+    "base64"
+  );
+
+  const res = await githubRequest(url, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: "chore: update workplan data from admin",
+      content,
+      sha: current.sha,
+      branch: GITHUB_BRANCH,
+    }),
+  });
+
+  const body = (await res.json()) as GitHubContentResponse;
+  if (!res.ok) {
+    throw new Error(body.message || "Could not save workplan to GitHub");
+  }
+
+  return data;
+}
+
 export async function getWorkplan(): Promise<Workplan> {
   if (hasRedis()) {
     const cached = await redis().get<Workplan>(REDIS_KEY);
     if (cached) return cached;
-    const seed = await readSeed();
+    const seed = hasGitHub()
+      ? (await readGitHubStore()).data
+      : await readSeed();
     await redis().set(REDIS_KEY, seed);
     return seed;
   }
+
+  if (hasGitHub()) {
+    try {
+      return (await readGitHubStore()).data;
+    } catch {
+      return readFileStore();
+    }
+  }
+
   return readFileStore();
 }
 
@@ -58,14 +142,24 @@ export async function saveWorkplan(data: Workplan): Promise<Workplan> {
     return data;
   }
 
-  // Local / non-Redis: persist to JSON file (works with `next dev` and local `next start`)
+  if (hasGitHub()) {
+    const saved = await writeGitHubStore(data);
+    // Keep local file in sync during development when possible
+    try {
+      await writeFileStore(saved);
+    } catch {
+      // ignore read-only filesystem on Vercel
+    }
+    return saved;
+  }
+
   try {
     await writeFileStore(data);
     return data;
   } catch (error) {
     const message =
       process.env.VERCEL === "1"
-        ? "Vercel needs Upstash Redis for saving. Add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN."
+        ? "Add GITHUB_TOKEN in Vercel env so admin can save workplan data."
         : "Could not save workplan data.";
     throw new Error(message, { cause: error });
   }

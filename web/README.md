@@ -24,15 +24,13 @@ Default password (from `.env.local`): `admin123`
 
 ## Vercel deploy
 
-1. Deploy the `web` folder to Vercel.
+1. Deploy the `web` folder to Vercel (Root Directory = `web`).
 2. Set env vars:
    - `ADMIN_PASSWORD`
    - `ADMIN_SECRET`
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
-3. Create a free Redis database on [Upstash](https://upstash.com) (needed so admin edits persist on Vercel).
-
-Without Upstash, the public view still works from the seeded Excel data, but admin saves will not persist on Vercel.
+   - `GITHUB_TOKEN` (GitHub token with repo Contents read/write)
+   - optional: `GITHUB_REPO`, `GITHUB_DATA_PATH`, `GITHUB_BRANCH`
+3. Admin saves write into `web/data/workplan.json` on GitHub, so updates persist without Redis.
 
 ## Notes
 
