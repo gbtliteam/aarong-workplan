@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f3efe6;
-  --bg-deep: #e7dfd0;
-  --ink: #1c241c;
-  --muted: #5f6a5c;
-  --line: #cfc5b2;
-  --card: #fffdf8;
-  --accent: #2f5d50;
-  --accent-soft: #dce8e2;
+  --bg: #f4f7fb;
+  --bg-deep: #e5edf5;
+  --ink: #002d56;
+  --muted: #5a6b7c;
+  --line: #d5dee8;
+  --card: #ffffff;
+  --accent: #0077a8;
+  --accent-soft: #e6f7fc;
+  --brand-orange: #f7941d;
   --warn: #9a4d1c;
   --danger: #8f2d2d;
   --ok: #2f6b3a;
-  --shadow: 0 18px 40px rgba(28, 36, 28, 0.08);
+  --shadow: 0 18px 40px rgba(0, 45, 86, 0.08);
 }
 
 * {
@@ -29,8 +30,9 @@ body {
   color: var(--ink);
   font-family: var(--font-sans), "Segoe UI", sans-serif;
   background:
-    radial-gradient(circle at top left, rgba(47, 93, 80, 0.12), transparent 32%),
-    linear-gradient(180deg, #f7f3eb 0%, var(--bg) 45%, #ebe4d7 100%);
+    radial-gradient(circle at top left, rgba(0, 174, 239, 0.14), transparent 34%),
+    radial-gradient(circle at top right, rgba(247, 148, 29, 0.12), transparent 28%),
+    linear-gradient(180deg, #f8fbfe 0%, var(--bg) 45%, #eef3f8 100%);
 }
 
 a {
@@ -71,11 +73,42 @@ h2 {
 .meta-row,
 .form-actions,
 .footer,
+.footer-brand,
 .pct {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+}
+
+.brand {
+  min-width: 0;
+}
+
+.brand-logo {
+  display: block;
+  width: min(280px, 62vw);
+  height: auto;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.35rem 0.55rem;
+}
+
+.brand-logo-login {
+  width: min(220px, 70vw);
+  margin-bottom: 0.35rem;
+}
+
+.hero-divider {
+  height: 1px;
+  margin: 1rem 0 0.9rem;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 174, 239, 0.55),
+    rgba(247, 148, 29, 0.55),
+    transparent
+  );
 }
 
 .eyebrow {
@@ -88,9 +121,26 @@ h2 {
 }
 
 .hero h1 {
-  margin-top: 0.55rem;
+  margin-top: 0.45rem;
   font-size: clamp(1.8rem, 4vw, 2.7rem);
   line-height: 1.1;
+  color: var(--ink);
+}
+
+.footer-logo {
+  width: 132px;
+  height: auto;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.2rem 0.35rem;
+}
+
+.footer-brand {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .client {
@@ -130,7 +180,7 @@ h2 {
 .pct-bar span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #3e7a68, #2f5d50);
+  background: linear-gradient(90deg, #00aeef, #f7941d);
 }
 
 .content {

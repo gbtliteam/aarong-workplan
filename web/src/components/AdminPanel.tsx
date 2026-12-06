@@ -182,6 +182,13 @@ export function AdminPanel({
     return (
       <div className="admin-shell">
         <form className="login-card" onSubmit={login}>
+          <img
+            className="brand-logo brand-logo-login"
+            src="/genesis-logo.jpg"
+            alt="Genesis Engineering Ltd."
+            width={240}
+            height={72}
+          />
           <p className="eyebrow">Aarong Center</p>
           <h1>Admin login</h1>
           <p className="hint">One admin user. No signup.</p>

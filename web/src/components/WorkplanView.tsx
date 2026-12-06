@@ -40,11 +40,21 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
     <div className="page">
       <header className="hero">
         <div className="hero-top">
-          <p className="eyebrow">{workplan.submittedBy}</p>
+          <div className="brand">
+            <img
+              className="brand-logo"
+              src="/genesis-logo.jpg"
+              alt="Genesis Engineering Ltd."
+              width={320}
+              height={96}
+            />
+          </div>
           <a className="admin-link" href="/admin">
             Admin
           </a>
         </div>
+        <div className="hero-divider" aria-hidden />
+        <p className="eyebrow">Submitted by {workplan.submittedBy}</p>
         <h1>{workplan.title}</h1>
         <p className="client">{workplan.client}</p>
         <div className="meta-row">
@@ -123,7 +133,16 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
       </main>
 
       <footer className="footer">
-        <span>Public view · Aarong Center workplan</span>
+        <div className="footer-brand">
+          <img
+            className="footer-logo"
+            src="/genesis-logo.jpg"
+            alt="Genesis Engineering Ltd."
+            width={160}
+            height={48}
+          />
+          <span>Aarong Center workplan</span>
+        </div>
         <span>Today: {formatDate(today)}</span>
       </footer>
     </div>
