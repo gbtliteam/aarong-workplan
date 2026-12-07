@@ -6,7 +6,7 @@ import type { Workplan } from "./types";
 const DATA_PATH = path.join(process.cwd(), "data", "workplan.json");
 const REDIS_KEY = "aarong:workplan";
 const GITHUB_REPO =
-  process.env.GITHUB_REPO || "gtlfilesbd-droid/Aarong-Work-Plan";
+  process.env.GITHUB_REPO || "gbtliteam/aarong-workplan";
 const GITHUB_PATH = process.env.GITHUB_DATA_PATH || "web/data/workplan.json";
 const GITHUB_BRANCH = process.env.GITHUB_BRANCH || "main";
 
