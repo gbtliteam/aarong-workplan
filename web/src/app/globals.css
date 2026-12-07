@@ -74,7 +74,9 @@ h2 {
 .form-actions,
 .footer,
 .footer-brand,
-.pct {
+.pct,
+.modal-head,
+.modal-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -241,6 +243,29 @@ tr[data-status="done"] {
   justify-content: flex-start;
 }
 
+.pct-button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  border-radius: 0;
+  cursor: default;
+}
+
+.pct-button.is-clickable {
+  cursor: pointer;
+}
+
+.pct-button.is-clickable:hover .pct-bar {
+  outline: 2px solid rgba(0, 174, 239, 0.35);
+  outline-offset: 2px;
+}
+
+.pct-button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
 .pct-bar {
   width: 58px;
   flex: 0 0 auto;
@@ -250,6 +275,71 @@ tr[data-status="done"] {
   font-style: normal;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 45, 86, 0.45);
+}
+
+.modal-card {
+  width: min(640px, 100%);
+  max-height: min(80vh, 720px);
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+.modal-card h3 {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+
+.modal-sub {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.modal-meta {
+  margin: 1rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  justify-content: flex-start;
+}
+
+.modal-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.modal-columns h4 {
+  margin: 0 0 0.55rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.modal-columns ol {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.modal-columns li {
+  color: var(--ink);
 }
 
 .footer {
@@ -312,7 +402,8 @@ label {
   color: var(--muted);
 }
 
-input {
+input,
+textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -322,12 +413,18 @@ input {
   background: #fff;
 }
 
+textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
 .task-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.85rem;
 }
 
+.task-form .full-width,
 .form-actions {
   grid-column: 1 / -1;
   justify-content: flex-start;
@@ -392,13 +489,15 @@ button:disabled {
 }
 
 @media (max-width: 800px) {
-  .task-form {
+  .task-form,
+  .modal-columns {
     grid-template-columns: 1fr;
   }
 
   .admin-header,
   .hero-top,
-  .footer {
+  .footer,
+  .modal-head {
     flex-direction: column;
     align-items: flex-start;
   }

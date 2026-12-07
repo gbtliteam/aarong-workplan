@@ -15,6 +15,8 @@ type FormState = {
   end: string;
   days: string;
   percentDone: string;
+  workDone: string;
+  workRemaining: string;
 };
 
 const emptyForm = (workplan: Workplan): FormState => ({
@@ -28,6 +30,8 @@ const emptyForm = (workplan: Workplan): FormState => ({
   end: workplan.projectStartDate || "",
   days: "1",
   percentDone: "0",
+  workDone: "",
+  workRemaining: "",
 });
 
 function taskToForm(task: Task): FormState {
@@ -42,6 +46,8 @@ function taskToForm(task: Task): FormState {
     end: task.end,
     days: String(task.days),
     percentDone: String(task.percentDone),
+    workDone: (task.workDone || []).join("\n"),
+    workRemaining: (task.workRemaining || []).join("\n"),
   };
 }
 
@@ -135,6 +141,8 @@ export function AdminPanel({
       end: form.end,
       days: Number(form.days) || calcDays(form.start, form.end),
       percentDone: Number(form.percentDone) || 0,
+      workDone: form.workDone.split("\n"),
+      workRemaining: form.workRemaining.split("\n"),
     };
 
     const res = await fetch(
@@ -330,6 +338,26 @@ export function AdminPanel({
               onChange={(e) =>
                 setForm({ ...form, percentDone: e.target.value })
               }
+            />
+          </label>
+          <label className="full-width">
+            Completed work (one per line)
+            <textarea
+              rows={4}
+              value={form.workDone}
+              onChange={(e) => setForm({ ...form, workDone: e.target.value })}
+              placeholder="2 cable laying to push button"
+            />
+          </label>
+          <label className="full-width">
+            Remaining work (one per line)
+            <textarea
+              rows={4}
+              value={form.workRemaining}
+              onChange={(e) =>
+                setForm({ ...form, workRemaining: e.target.value })
+              }
+              placeholder="Push Button to another push button"
             />
           </label>
           <div className="form-actions">

@@ -1,3 +1,4 @@
+import { TaskProgressCell } from "@/components/TaskProgressCell";
 import { formatDate, todayISO } from "@/lib/dates";
 import type { Task, Workplan } from "@/lib/types";
 
@@ -111,12 +112,7 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                         <td>{formatDate(task.end)}</td>
                         <td>{task.days || "—"}</td>
                         <td>
-                          <div className="pct">
-                            <div className="pct-bar">
-                              <span style={{ width: `${task.percentDone}%` }} />
-                            </div>
-                            <em>{task.percentDone}%</em>
-                          </div>
+                          <TaskProgressCell task={task} />
                         </td>
                       </tr>
                     );

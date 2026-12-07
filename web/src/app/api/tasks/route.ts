@@ -1,29 +1,8 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
-import { calcDays } from "@/lib/dates";
 import { getWorkplan, saveWorkplan } from "@/lib/store";
-import type { Task, TaskInput } from "@/lib/types";
-
-function normalizeTask(
-  input: TaskInput,
-  id: number
-): Task {
-  const start = input.start || "";
-  const end = input.end || "";
-  return {
-    id,
-    phase: input.phase?.trim() || "Detection System Work",
-    subPhase: input.subPhase?.trim() || "",
-    location: input.location?.trim() || "",
-    description: input.description?.trim() || "",
-    manpower: Number(input.manpower) || 0,
-    engineer: input.engineer?.trim() || "",
-    start,
-    end,
-    days: input.days && input.days > 0 ? Number(input.days) : calcDays(start, end),
-    percentDone: Math.min(100, Math.max(0, Number(input.percentDone) || 0)),
-  };
-}
+import { normalizeTask } from "@/lib/task";
+import type { TaskInput } from "@/lib/types";
 
 export async function POST(request: Request) {
   if (!(await isAdminAuthenticated())) {

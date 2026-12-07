@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
-import { calcDays } from "@/lib/dates";
 import { getWorkplan, saveWorkplan } from "@/lib/store";
+import { normalizeTask } from "@/lib/task";
 import type { TaskInput } from "@/lib/types";
 
 type Params = { params: Promise<{ id: string }> };
@@ -28,21 +28,7 @@ export async function PUT(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Task not found" }, { status: 404 });
   }
 
-  const start = body.start || "";
-  const end = body.end || "";
-  workplan.tasks[index] = {
-    id,
-    phase: body.phase?.trim() || "Detection System Work",
-    subPhase: body.subPhase?.trim() || "",
-    location: body.location?.trim() || "",
-    description: body.description?.trim() || "",
-    manpower: Number(body.manpower) || 0,
-    engineer: body.engineer?.trim() || "",
-    start,
-    end,
-    days: body.days && body.days > 0 ? Number(body.days) : calcDays(start, end),
-    percentDone: Math.min(100, Math.max(0, Number(body.percentDone) || 0)),
-  };
+  workplan.tasks[index] = normalizeTask(body, id);
 
   if (
     workplan.tasks[index].phase &&
