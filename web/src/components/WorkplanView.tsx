@@ -1,6 +1,17 @@
 import { TaskRow } from "@/components/TaskRow";
-import { formatDate, todayISO } from "@/lib/dates";
+import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 import type { Task, Workplan } from "@/lib/types";
+
+function latestWorkUpdate(tasks: Task[]) {
+  let latest: string | null = null;
+  for (const task of tasks) {
+    if (!task.workUpdatedAt) continue;
+    if (!latest || new Date(task.workUpdatedAt) > new Date(latest)) {
+      latest = task.workUpdatedAt;
+    }
+  }
+  return latest;
+}
 
 function groupTasks(tasks: Task[]) {
   const groups: { subPhase: string; tasks: Task[] }[] = [];
@@ -28,6 +39,7 @@ function statusOf(task: Task, today: string) {
 export function WorkplanView({ workplan }: { workplan: Workplan }) {
   const today = todayISO();
   const groups = groupTasks(workplan.tasks);
+  const lastUpdated = latestWorkUpdate(workplan.tasks);
   const doneCount = workplan.tasks.filter((t) => t.percentDone >= 100).length;
   const overall =
     workplan.tasks.length === 0
@@ -56,7 +68,13 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
         </div>
         <div className="hero-divider" aria-hidden />
         <p className="eyebrow">Submitted by {workplan.submittedBy}</p>
-        <h1>{workplan.title}</h1>
+        <div className="title-row">
+          <h1>{workplan.title}</h1>
+          <div className="last-updated-badge" title="Latest work process update">
+            <span className="last-updated-label">Last Updated</span>
+            <strong>{formatDateTime(lastUpdated)}</strong>
+          </div>
+        </div>
         <p className="client">{workplan.client}</p>
         <div className="meta-row">
           <div>
