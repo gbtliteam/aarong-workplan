@@ -13,6 +13,8 @@ export type Task = {
   workDone?: string[];
   workRemaining?: string[];
   workUpdatedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type Workplan = {

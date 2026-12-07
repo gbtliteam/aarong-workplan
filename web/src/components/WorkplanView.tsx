@@ -5,9 +5,10 @@ import type { Task, Workplan } from "@/lib/types";
 function latestWorkUpdate(tasks: Task[]) {
   let latest: string | null = null;
   for (const task of tasks) {
-    if (!task.workUpdatedAt) continue;
-    if (!latest || new Date(task.workUpdatedAt) > new Date(latest)) {
-      latest = task.workUpdatedAt;
+    const stamp = task.updatedAt || task.workUpdatedAt || task.createdAt;
+    if (!stamp) continue;
+    if (!latest || new Date(stamp) > new Date(latest)) {
+      latest = stamp;
     }
   }
   return latest;
@@ -115,6 +116,7 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                     <th>Days</th>
                     <th>% Done</th>
                     <th>Details</th>
+                    <th>Created / Updated</th>
                   </tr>
                 </thead>
                 <tbody>

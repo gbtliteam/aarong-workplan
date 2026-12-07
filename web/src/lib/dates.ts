@@ -1,3 +1,5 @@
+const DHAKA_TZ = "Asia/Dhaka";
+
 export function calcDays(start: string, end: string) {
   if (!start || !end) return 0;
   const s = new Date(`${start}T00:00:00`);
@@ -11,6 +13,7 @@ export function formatDate(value?: string | null) {
   const d = new Date(`${value}T00:00:00`);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("en-GB", {
+    timeZone: DHAKA_TZ,
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -18,11 +21,12 @@ export function formatDate(value?: string | null) {
 }
 
 export function todayISO() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: DHAKA_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 export function nowISO() {
@@ -33,7 +37,8 @@ export function formatDateTime(value?: string | null) {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString("en-GB", {
+  const formatted = d.toLocaleString("en-GB", {
+    timeZone: DHAKA_TZ,
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -41,4 +46,5 @@ export function formatDateTime(value?: string | null) {
     minute: "2-digit",
     hour12: true,
   });
+  return `${formatted} (Dhaka)`;
 }

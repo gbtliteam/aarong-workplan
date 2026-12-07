@@ -24,6 +24,7 @@ export function normalizeTask(
   const nextRemaining = JSON.stringify(workRemaining);
   const workChanged =
     !previous || prevDone !== nextDone || prevRemaining !== nextRemaining;
+  const stamp = nowISO();
 
   return {
     id,
@@ -40,8 +41,10 @@ export function normalizeTask(
     workDone,
     workRemaining,
     workUpdatedAt: workChanged
-      ? nowISO()
-      : previous?.workUpdatedAt || input.workUpdatedAt || nowISO(),
+      ? stamp
+      : previous?.workUpdatedAt || input.workUpdatedAt || stamp,
+    createdAt: previous?.createdAt || input.createdAt || stamp,
+    updatedAt: stamp,
   };
 }
 
@@ -50,4 +53,8 @@ export function hasWorkDetails(task: Task) {
     (task.workDone && task.workDone.length > 0) ||
     (task.workRemaining && task.workRemaining.length > 0)
   );
+}
+
+export function taskActivityAt(task: Task) {
+  return task.updatedAt || task.workUpdatedAt || task.createdAt || null;
 }
