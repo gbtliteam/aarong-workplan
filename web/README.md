@@ -3,9 +3,11 @@
 Simple public workplan viewer + one-admin editor.
 
 - **View:** `/`
-- **Admin:** `/admin` (one password, no user signup)
+- **Admin:** `/admin` (one password, no signup)
 
-Excel columns shown: SL, Work Location, Description, Manpower, Engineer, Start, End, Days, % Done.
+Excel-style columns: SL, Work Location, Description, Manpower, Engineer, Start, End, Days, % Done.
+
+Click a task progress bar to see completed / remaining work details.
 
 ## Local run
 
@@ -15,23 +17,29 @@ npm install
 npm run dev
 ```
 
-Open:
-
 - View: http://localhost:3000
 - Admin: http://localhost:3000/admin
 
-Default password (from `.env.local`): `admin123`
+Copy `.env.example` to `.env.local` and fill values.
 
 ## Vercel deploy
 
-1. Deploy the `web` folder to Vercel (Root Directory = `web`).
-2. Set env vars:
-   - `ADMIN_PASSWORD`
-   - `ADMIN_SECRET`
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
-3. Admin saves persist in Upstash Redis (no GitHub token needed).
-4. Optional fallback: `GITHUB_TOKEN` if you prefer GitHub file storage instead of Redis.
+Repo: https://github.com/gbtliteam/aarong-workplan
+
+1. Import project in Vercel
+2. Root Directory = `web`
+3. Environment variables:
+
+```
+ADMIN_PASSWORD=your-password
+ADMIN_SECRET=any-long-random-string
+UPSTASH_REDIS_REST_URL=https://welcomed-jawfish-119224.upstash.io
+UPSTASH_REDIS_REST_TOKEN=your-upstash-token
+```
+
+4. Deploy
+
+Admin saves persist in Upstash Redis.
 
 ## Notes
 

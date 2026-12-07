@@ -1,16 +1,16 @@
 # Vercel Environment Variables
 
-Root Directory: `web`
+**Root Directory:** `web`
 
-Add these in **Settings → Environment Variables** (Hobby plan works):
+Add in **Settings → Environment Variables** (or during Create Project):
 
-```
-ADMIN_PASSWORD=your-admin-password
-ADMIN_SECRET=any-long-random-string
-UPSTASH_REDIS_REST_URL=https://welcomed-jawfish-119224.upstash.io
-UPSTASH_REDIS_REST_TOKEN=paste-your-upstash-token
-```
+| Key | Example |
+|-----|---------|
+| `ADMIN_PASSWORD` | your admin login password |
+| `ADMIN_SECRET` | any long random string |
+| `UPSTASH_REDIS_REST_URL` | `https://welcomed-jawfish-119224.upstash.io` |
+| `UPSTASH_REDIS_REST_TOKEN` | your Upstash REST token |
 
-Then Redeploy.
+Enable for Production + Preview + Development, then Deploy / Redeploy.
 
-Do not commit real tokens into git.
+`GITHUB_TOKEN` is optional when Upstash is configured.
