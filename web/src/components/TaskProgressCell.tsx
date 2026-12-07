@@ -6,7 +6,7 @@ import type { Task } from "@/lib/types";
 
 export function TaskProgressCell({ task }: { task: Task }) {
   const [open, setOpen] = useState(false);
-  const clickable = hasWorkDetails(task);
+  const canShowDetails = hasWorkDetails(task);
 
   useEffect(() => {
     if (!open) return;
@@ -19,18 +19,23 @@ export function TaskProgressCell({ task }: { task: Task }) {
 
   return (
     <>
-      <button
-        type="button"
-        className={`pct pct-button${clickable ? " is-clickable" : ""}`}
-        onClick={() => clickable && setOpen(true)}
-        title={clickable ? "View work details" : undefined}
-        disabled={!clickable}
-      >
-        <div className="pct-bar">
-          <span style={{ width: `${task.percentDone}%` }} />
+      <div className="pct-cell">
+        <div className="pct">
+          <div className="pct-bar">
+            <span style={{ width: `${task.percentDone}%` }} />
+          </div>
+          <em>{task.percentDone}%</em>
         </div>
-        <em>{task.percentDone}%</em>
-      </button>
+        {canShowDetails && (
+          <button
+            type="button"
+            className="details-btn"
+            onClick={() => setOpen(true)}
+          >
+            Show details
+          </button>
+        )}
+      </div>
 
       {open && (
         <div

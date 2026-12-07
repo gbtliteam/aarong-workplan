@@ -238,32 +238,15 @@ tr[data-status="done"] {
   opacity: 0.72;
 }
 
+.pct-cell {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+
 .pct {
   gap: 0.45rem;
   justify-content: flex-start;
-}
-
-.pct-button {
-  border: none;
-  background: transparent;
-  padding: 0;
-  color: inherit;
-  border-radius: 0;
-  cursor: default;
-}
-
-.pct-button.is-clickable {
-  cursor: pointer;
-}
-
-.pct-button.is-clickable:hover .pct-bar {
-  outline: 2px solid rgba(0, 174, 239, 0.35);
-  outline-offset: 2px;
-}
-
-.pct-button:disabled {
-  opacity: 1;
-  cursor: default;
 }
 
 .pct-bar {
@@ -275,6 +258,22 @@ tr[data-status="done"] {
   font-style: normal;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.details-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .modal-backdrop {
