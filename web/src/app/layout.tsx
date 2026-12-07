@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,11 @@ const display = Fraunces({
 export const metadata: Metadata = {
   title: "Aarong Center Workplan",
   description: "Tentative project schedule — Genesis Engineering Ltd.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

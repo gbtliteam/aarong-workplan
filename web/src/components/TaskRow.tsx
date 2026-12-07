@@ -71,15 +71,15 @@ export function TaskRow({ task, status }: { task: Task; status: string }) {
         role="button"
         aria-label={`Show details for ${task.location}`}
       >
-        <td>{task.id}</td>
-        <td>{task.location}</td>
-        <td>{task.description}</td>
-        <td>{task.manpower || "—"}</td>
-        <td>{task.engineer || "—"}</td>
-        <td>{formatDate(task.start)}</td>
-        <td>{formatDate(task.end)}</td>
-        <td>{task.days || "—"}</td>
-        <td>
+        <td data-label="SL">{task.id}</td>
+        <td data-label="Work Location">{task.location}</td>
+        <td data-label="Description">{task.description}</td>
+        <td data-label="Manpower">{task.manpower || "—"}</td>
+        <td data-label="Engineer">{task.engineer || "—"}</td>
+        <td data-label="Start">{formatDate(task.start)}</td>
+        <td data-label="End">{formatDate(task.end)}</td>
+        <td data-label="Days">{task.days || "—"}</td>
+        <td data-label="% Done">
           <div className="pct">
             <div className="pct-bar">
               <span style={{ width: `${task.percentDone}%` }} />
@@ -87,7 +87,7 @@ export function TaskRow({ task, status }: { task: Task; status: string }) {
             <em>{task.percentDone}%</em>
           </div>
         </td>
-        <td className="details-col">
+        <td className="details-col" data-label="Details">
           <button
             type="button"
             className="details-btn"
