@@ -12,6 +12,7 @@ export type Task = {
   percentDone: number;
   workDone?: string[];
   workRemaining?: string[];
+  workUpdatedAt?: string;
 };
 
 export type Workplan = {

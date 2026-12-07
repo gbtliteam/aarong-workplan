@@ -1,4 +1,4 @@
-import { calcDays } from "./dates";
+import { calcDays, nowISO } from "./dates";
 import type { Task, TaskInput } from "./types";
 
 export function normalizeLines(value?: string[] | string | null): string[] {
@@ -9,9 +9,22 @@ export function normalizeLines(value?: string[] | string | null): string[] {
     .filter(Boolean);
 }
 
-export function normalizeTask(input: TaskInput, id: number): Task {
+export function normalizeTask(
+  input: TaskInput,
+  id: number,
+  previous?: Task
+): Task {
   const start = input.start || "";
   const end = input.end || "";
+  const workDone = normalizeLines(input.workDone);
+  const workRemaining = normalizeLines(input.workRemaining);
+  const prevDone = JSON.stringify(previous?.workDone || []);
+  const prevRemaining = JSON.stringify(previous?.workRemaining || []);
+  const nextDone = JSON.stringify(workDone);
+  const nextRemaining = JSON.stringify(workRemaining);
+  const workChanged =
+    !previous || prevDone !== nextDone || prevRemaining !== nextRemaining;
+
   return {
     id,
     phase: input.phase?.trim() || "Detection System Work",
@@ -24,8 +37,11 @@ export function normalizeTask(input: TaskInput, id: number): Task {
     end,
     days: input.days && input.days > 0 ? Number(input.days) : calcDays(start, end),
     percentDone: Math.min(100, Math.max(0, Number(input.percentDone) || 0)),
-    workDone: normalizeLines(input.workDone),
-    workRemaining: normalizeLines(input.workRemaining),
+    workDone,
+    workRemaining,
+    workUpdatedAt: workChanged
+      ? nowISO()
+      : previous?.workUpdatedAt || input.workUpdatedAt || nowISO(),
   };
 }
 
