@@ -137,29 +137,11 @@ h2 {
   flex: 1 1 280px;
 }
 
-.last-updated-badge {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.65rem 0.9rem;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(0, 174, 239, 0.16), rgba(247, 148, 29, 0.18));
-  border: 1px solid rgba(0, 174, 239, 0.35);
-  box-shadow: 0 8px 20px rgba(0, 174, 239, 0.12);
-  min-width: min(240px, 100%);
-}
-
-.last-updated-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.last-updated-badge strong {
-  color: var(--ink);
-  font-size: 0.98rem;
-  font-weight: 700;
+.last-updated-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  white-space: nowrap;
 }
 
 .footer-logo {
@@ -759,7 +741,7 @@ button:disabled {
     align-items: flex-start;
   }
 
-  .last-updated-badge {
-    width: 100%;
+  .last-updated-text {
+    white-space: normal;
   }
 }

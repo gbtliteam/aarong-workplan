@@ -60,10 +60,9 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
         <p className="eyebrow">Submitted by {workplan.submittedBy}</p>
         <div className="title-row">
           <h1>{workplan.title}</h1>
-          <div className="last-updated-badge" title="Latest work process update (Dhaka)">
-            <span className="last-updated-label">Last Updated · Dhaka</span>
-            <strong>{formatDateTime(lastUpdated)}</strong>
-          </div>
+          <p className="last-updated-text">
+            Last Updated: {formatDateTime(lastUpdated)}
+          </p>
         </div>
         <p className="client">{workplan.client}</p>
         <div className="meta-row">
