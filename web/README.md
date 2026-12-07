@@ -28,9 +28,10 @@ Default password (from `.env.local`): `admin123`
 2. Set env vars:
    - `ADMIN_PASSWORD`
    - `ADMIN_SECRET`
-   - `GITHUB_TOKEN` (GitHub token with repo Contents read/write)
-   - optional: `GITHUB_REPO`, `GITHUB_DATA_PATH`, `GITHUB_BRANCH`
-3. Admin saves write into `web/data/workplan.json` on GitHub, so updates persist without Redis.
+   - `UPSTASH_REDIS_REST_URL`
+   - `UPSTASH_REDIS_REST_TOKEN`
+3. Admin saves persist in Upstash Redis (no GitHub token needed).
+4. Optional fallback: `GITHUB_TOKEN` if you prefer GitHub file storage instead of Redis.
 
 ## Notes
 
