@@ -46,8 +46,10 @@ function taskToForm(task: Task): FormState {
     end: task.end,
     days: String(task.days),
     percentDone: String(task.percentDone),
-    workDone: (task.workDone || []).join("\n"),
-    workRemaining: (task.workRemaining || []).join("\n"),
+    workDone: (task.workDone || []).map((item) => item.text).join("\n"),
+    workRemaining: (task.workRemaining || [])
+      .map((item) => item.text)
+      .join("\n"),
   };
 }
 

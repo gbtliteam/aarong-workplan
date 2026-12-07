@@ -1,18 +1,7 @@
 import { TaskRow } from "@/components/TaskRow";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
+import { latestWorkItemAt } from "@/lib/task";
 import type { Task, Workplan } from "@/lib/types";
-
-function latestWorkUpdate(tasks: Task[]) {
-  let latest: string | null = null;
-  for (const task of tasks) {
-    const stamp = task.updatedAt || task.workUpdatedAt || task.createdAt;
-    if (!stamp) continue;
-    if (!latest || new Date(stamp) > new Date(latest)) {
-      latest = stamp;
-    }
-  }
-  return latest;
-}
 
 function groupTasks(tasks: Task[]) {
   const groups: { subPhase: string; tasks: Task[] }[] = [];
@@ -40,7 +29,7 @@ function statusOf(task: Task, today: string) {
 export function WorkplanView({ workplan }: { workplan: Workplan }) {
   const today = todayISO();
   const groups = groupTasks(workplan.tasks);
-  const lastUpdated = latestWorkUpdate(workplan.tasks);
+  const lastUpdated = latestWorkItemAt(workplan.tasks);
   const doneCount = workplan.tasks.filter((t) => t.percentDone >= 100).length;
   const overall =
     workplan.tasks.length === 0
@@ -71,8 +60,8 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
         <p className="eyebrow">Submitted by {workplan.submittedBy}</p>
         <div className="title-row">
           <h1>{workplan.title}</h1>
-          <div className="last-updated-badge" title="Latest work process update">
-            <span className="last-updated-label">Last Updated</span>
+          <div className="last-updated-badge" title="Latest work process update (Dhaka)">
+            <span className="last-updated-label">Last Updated · Dhaka</span>
             <strong>{formatDateTime(lastUpdated)}</strong>
           </div>
         </div>
@@ -116,7 +105,6 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                     <th>Days</th>
                     <th>% Done</th>
                     <th>Details</th>
-                    <th>Created / Updated</th>
                   </tr>
                 </thead>
                 <tbody>

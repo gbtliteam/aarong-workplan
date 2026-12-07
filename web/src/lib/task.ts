@@ -1,12 +1,59 @@
 import { calcDays, nowISO } from "./dates";
-import type { Task, TaskInput } from "./types";
+import type { Task, TaskInput, WorkItem } from "./types";
 
-export function normalizeLines(value?: string[] | string | null): string[] {
+function itemText(value: WorkItem | string) {
+  return typeof value === "string" ? value : value.text;
+}
+
+function itemAt(value: WorkItem | string) {
+  return typeof value === "string" ? undefined : value.at;
+}
+
+export function normalizeWorkItems(
+  value?: Array<WorkItem | string> | string | null,
+  previous: WorkItem[] = [],
+  stamp = nowISO()
+): WorkItem[] {
   if (!value) return [];
-  const lines = Array.isArray(value) ? value : String(value).split("\n");
-  return lines
+  const lines = Array.isArray(value)
+    ? value.map(itemText)
+    : String(value).split("\n");
+
+  const cleaned = lines
     .map((line) => line.replace(/^\s*\d+[\).\-\s]*/, "").trim())
     .filter(Boolean);
+
+  const prevByText = new Map<string, string>();
+  for (const item of previous) {
+    if (!prevByText.has(item.text)) prevByText.set(item.text, item.at);
+  }
+
+  return cleaned.map((text, index) => {
+    const incoming = Array.isArray(value) ? value[index] : undefined;
+    const incomingAt = incoming ? itemAt(incoming) : undefined;
+    return {
+      text,
+      at: incomingAt || prevByText.get(text) || stamp,
+    };
+  });
+}
+
+export function latestWorkItemAt(tasks: Task[]) {
+  let latest: string | null = null;
+  for (const task of tasks) {
+    const stamps = [
+      ...(task.workDone || []).map((item) => item.at),
+      ...(task.workRemaining || []).map((item) => item.at),
+      task.workUpdatedAt,
+    ].filter(Boolean) as string[];
+
+    for (const stamp of stamps) {
+      if (!latest || new Date(stamp) > new Date(latest)) {
+        latest = stamp;
+      }
+    }
+  }
+  return latest;
 }
 
 export function normalizeTask(
@@ -16,15 +63,28 @@ export function normalizeTask(
 ): Task {
   const start = input.start || "";
   const end = input.end || "";
-  const workDone = normalizeLines(input.workDone);
-  const workRemaining = normalizeLines(input.workRemaining);
+  const stamp = nowISO();
+  const workDone = normalizeWorkItems(
+    input.workDone,
+    previous?.workDone || [],
+    stamp
+  );
+  const workRemaining = normalizeWorkItems(
+    input.workRemaining,
+    previous?.workRemaining || [],
+    stamp
+  );
+
   const prevDone = JSON.stringify(previous?.workDone || []);
   const prevRemaining = JSON.stringify(previous?.workRemaining || []);
   const nextDone = JSON.stringify(workDone);
   const nextRemaining = JSON.stringify(workRemaining);
   const workChanged =
     !previous || prevDone !== nextDone || prevRemaining !== nextRemaining;
-  const stamp = nowISO();
+
+  const latestItem = [...workDone, ...workRemaining]
+    .map((item) => item.at)
+    .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0];
 
   return {
     id,
@@ -41,8 +101,8 @@ export function normalizeTask(
     workDone,
     workRemaining,
     workUpdatedAt: workChanged
-      ? stamp
-      : previous?.workUpdatedAt || input.workUpdatedAt || stamp,
+      ? latestItem || stamp
+      : previous?.workUpdatedAt || latestItem || stamp,
     createdAt: previous?.createdAt || input.createdAt || stamp,
     updatedAt: stamp,
   };
@@ -53,8 +113,4 @@ export function hasWorkDetails(task: Task) {
     (task.workDone && task.workDone.length > 0) ||
     (task.workRemaining && task.workRemaining.length > 0)
   );
-}
-
-export function taskActivityAt(task: Task) {
-  return task.updatedAt || task.workUpdatedAt || task.createdAt || null;
 }

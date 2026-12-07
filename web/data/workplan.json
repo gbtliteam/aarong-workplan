@@ -66,13 +66,22 @@
       "days": 3,
       "percentDone": 67,
       "workDone": [
-        "2 cable laying to push button",
-        "4 cable laying to control room"
+        {
+          "text": "2 cable laying to push button",
+          "at": "2026-12-07T11:05:00Z"
+        },
+        {
+          "text": "4 cable laying to control room",
+          "at": "2026-12-07T11:05:00Z"
+        }
       ],
       "workRemaining": [
-        "Push Button to another push button"
+        {
+          "text": "Push Button to another push button",
+          "at": "2026-12-07T11:05:00Z"
+        }
       ],
-      "workUpdatedAt": "2026-12-07T17:00:05.957227+06:00",
+      "workUpdatedAt": "2026-12-07T11:05:00Z",
       "createdAt": "2026-12-07T04:00:00Z",
       "updatedAt": "2026-12-07T17:00:05.957227+06:00"
     },

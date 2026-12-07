@@ -241,7 +241,7 @@ h2 {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1180px;
+  min-width: 980px;
 }
 
 th,
@@ -322,29 +322,21 @@ tr[data-status="done"] {
   background: var(--accent-soft);
 }
 
-.activity-col {
-  min-width: 190px;
+.work-item-body {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
-.activity-stamp {
-  display: grid;
-  gap: 0.35rem;
-  font-size: 0.78rem;
+.work-item-text {
   color: var(--ink);
+  font-size: 0.92rem;
 }
 
-.activity-stamp span {
-  display: grid;
-  gap: 0.1rem;
-}
-
-.activity-stamp em {
-  font-style: normal;
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.work-item-time {
+  font-size: 0.75rem;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .modal-backdrop {
@@ -574,12 +566,10 @@ tr[data-status="done"] {
   grid-template-columns: auto 1fr;
   gap: 0.55rem;
   align-items: start;
-  padding: 0.55rem 0.6rem;
+  padding: 0.65rem 0.7rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid rgba(207, 197, 178, 0.45);
-  color: var(--ink);
-  font-size: 0.92rem;
 }
 
 .work-icon {

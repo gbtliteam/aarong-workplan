@@ -3,7 +3,27 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import type { Task } from "@/lib/types";
+import type { Task, WorkItem } from "@/lib/types";
+
+function WorkItemRow({
+  item,
+  kind,
+}: {
+  item: WorkItem;
+  kind: "ok" | "pending";
+}) {
+  return (
+    <li>
+      <span className={`work-icon ${kind}`} aria-hidden>
+        {kind === "ok" ? "✓" : "○"}
+      </span>
+      <div className="work-item-body">
+        <span className="work-item-text">{item.text}</span>
+        <span className="work-item-time">{formatDateTime(item.at)}</span>
+      </div>
+    </li>
+  );
+}
 
 export function TaskRow({ task, status }: { task: Task; status: string }) {
   const [open, setOpen] = useState(false);
@@ -79,18 +99,6 @@ export function TaskRow({ task, status }: { task: Task; status: string }) {
             Show details
           </button>
         </td>
-        <td className="activity-col">
-          <div className="activity-stamp">
-            <span>
-              <em>Created</em>
-              {formatDateTime(task.createdAt)}
-            </span>
-            <span>
-              <em>Updated</em>
-              {formatDateTime(task.updatedAt || task.workUpdatedAt)}
-            </span>
-          </div>
-        </td>
       </tr>
 
       {mounted &&
@@ -157,19 +165,6 @@ export function TaskRow({ task, status }: { task: Task; status: string }) {
                 </div>
               </div>
 
-              <div className="modal-updated-grid">
-                <div className="modal-updated">
-                  <span>Created</span>
-                  <strong>{formatDateTime(task.createdAt)}</strong>
-                </div>
-                <div className="modal-updated">
-                  <span>Last Updated</span>
-                  <strong>
-                    {formatDateTime(task.updatedAt || task.workUpdatedAt)}
-                  </strong>
-                </div>
-              </div>
-
               <div className="modal-schedule">
                 <div>
                   <span>Start</span>
@@ -198,12 +193,11 @@ export function TaskRow({ task, status }: { task: Task; status: string }) {
                   {doneCount > 0 ? (
                     <ul className="work-list">
                       {task.workDone!.map((item, index) => (
-                        <li key={`${item}-${index}`}>
-                          <span className="work-icon ok" aria-hidden>
-                            ✓
-                          </span>
-                          <span>{item}</span>
-                        </li>
+                        <WorkItemRow
+                          key={`${item.text}-${index}`}
+                          item={item}
+                          kind="ok"
+                        />
                       ))}
                     </ul>
                   ) : (
@@ -219,12 +213,11 @@ export function TaskRow({ task, status }: { task: Task; status: string }) {
                   {remainingCount > 0 ? (
                     <ul className="work-list">
                       {task.workRemaining!.map((item, index) => (
-                        <li key={`${item}-${index}`}>
-                          <span className="work-icon pending" aria-hidden>
-                            ○
-                          </span>
-                          <span>{item}</span>
-                        </li>
+                        <WorkItemRow
+                          key={`${item.text}-${index}`}
+                          item={item}
+                          kind="pending"
+                        />
                       ))}
                     </ul>
                   ) : (

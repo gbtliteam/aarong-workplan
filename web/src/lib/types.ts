@@ -1,3 +1,8 @@
+export type WorkItem = {
+  text: string;
+  at: string;
+};
+
 export type Task = {
   id: number;
   phase: string;
@@ -10,8 +15,8 @@ export type Task = {
   end: string;
   days: number;
   percentDone: number;
-  workDone?: string[];
-  workRemaining?: string[];
+  workDone?: WorkItem[];
+  workRemaining?: WorkItem[];
   workUpdatedAt?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -26,4 +31,8 @@ export type Workplan = {
   tasks: Task[];
 };
 
-export type TaskInput = Omit<Task, "id" | "days"> & { days?: number };
+export type TaskInput = Omit<Task, "id" | "days" | "workDone" | "workRemaining"> & {
+  days?: number;
+  workDone?: Array<WorkItem | string> | string;
+  workRemaining?: Array<WorkItem | string> | string;
+};

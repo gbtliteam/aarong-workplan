@@ -10,7 +10,9 @@ export function calcDays(start: string, end: string) {
 
 export function formatDate(value?: string | null) {
   if (!value) return "—";
-  const d = new Date(`${value}T00:00:00`);
+  const d = value.includes("T")
+    ? new Date(value)
+    : new Date(`${value}T00:00:00+06:00`);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("en-GB", {
     timeZone: DHAKA_TZ,
@@ -37,7 +39,7 @@ export function formatDateTime(value?: string | null) {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  const formatted = d.toLocaleString("en-GB", {
+  return d.toLocaleString("en-GB", {
     timeZone: DHAKA_TZ,
     day: "2-digit",
     month: "short",
@@ -46,5 +48,4 @@ export function formatDateTime(value?: string | null) {
     minute: "2-digit",
     hour12: true,
   });
-  return `${formatted} (Dhaka)`;
 }
