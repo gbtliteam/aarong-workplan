@@ -1,4 +1,4 @@
-import { TaskProgressCell } from "@/components/TaskProgressCell";
+import { TaskRow } from "@/components/TaskRow";
 import { formatDate, todayISO } from "@/lib/dates";
 import type { Task, Workplan } from "@/lib/types";
 
@@ -96,27 +96,17 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                     <th>End</th>
                     <th>Days</th>
                     <th>% Done</th>
+                    <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {group.tasks.map((task) => {
-                    const status = statusOf(task, today);
-                    return (
-                      <tr key={task.id} data-status={status}>
-                        <td>{task.id}</td>
-                        <td>{task.location}</td>
-                        <td>{task.description}</td>
-                        <td>{task.manpower || "—"}</td>
-                        <td>{task.engineer || "—"}</td>
-                        <td>{formatDate(task.start)}</td>
-                        <td>{formatDate(task.end)}</td>
-                        <td>{task.days || "—"}</td>
-                        <td>
-                          <TaskProgressCell task={task} />
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {group.tasks.map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      status={statusOf(task, today)}
+                    />
+                  ))}
                 </tbody>
               </table>
             </div>
