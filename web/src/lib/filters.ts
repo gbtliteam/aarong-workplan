@@ -32,6 +32,11 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
       .filter((task) => !isCompleted(task))
       .slice()
       .sort((a, b) => {
+        // In Progress first (date does not matter), then Upcoming by start ASC
+        const aStarted = isStarted(a, today) ? 0 : 1;
+        const bStarted = isStarted(b, today) ? 0 : 1;
+        if (aStarted !== bStarted) return aStarted - bStarted;
+
         const aKey = a.start || "9999-12-31";
         const bKey = b.start || "9999-12-31";
         if (aKey !== bKey) return aKey.localeCompare(bKey);
