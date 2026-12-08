@@ -145,7 +145,9 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                       task={task}
                       status={statusOf(task, today)}
                       badge={
-                        filter === "running" ? runBadge(task, today) : null
+                        filter === "completed"
+                          ? null
+                          : runBadge(task, today)
                       }
                     />
                   ))}

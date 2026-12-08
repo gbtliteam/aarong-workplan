@@ -15,6 +15,9 @@ type FormState = {
   start: string;
   end: string;
   days: string;
+  paused: boolean;
+  pauseReason: string;
+  resumeAt: string;
   workDone: WorkItem[];
   workRemaining: WorkItem[];
 };
@@ -29,6 +32,9 @@ const emptyForm = (workplan: Workplan): FormState => ({
   start: workplan.projectStartDate || "",
   end: workplan.projectStartDate || "",
   days: "1",
+  paused: false,
+  pauseReason: "",
+  resumeAt: "",
   workDone: [],
   workRemaining: [],
 });
@@ -44,6 +50,9 @@ function taskToForm(task: Task): FormState {
     start: task.start,
     end: task.end,
     days: String(task.days),
+    paused: Boolean(task.paused),
+    pauseReason: task.pauseReason || "",
+    resumeAt: task.resumeAt || "",
     workDone: [...(task.workDone || [])],
     workRemaining: [...(task.workRemaining || [])],
   };
@@ -227,6 +236,9 @@ export function AdminPanel({
       end: form.end,
       days: Number(form.days) || calcDays(form.start, form.end),
       percentDone: livePercent,
+      paused: form.paused,
+      pauseReason: form.pauseReason,
+      resumeAt: form.resumeAt,
       workDone: form.workDone,
       workRemaining: form.workRemaining,
     };
@@ -420,6 +432,61 @@ export function AdminPanel({
               onChange={(e) => setForm({ ...form, days: e.target.value })}
             />
           </label>
+
+          <div className="full-width pause-panel">
+            <div className="pause-panel-head">
+              <div>
+                <p className="eyebrow">Temporary stop</p>
+                <strong>
+                  {form.paused ? "Task is paused" : "Task is active"}
+                </strong>
+                <p className="hint">
+                  Pause hides In Progress. Public view shows Paused with reason
+                  and resume date on hover.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={form.paused ? "ghost" : "danger"}
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    paused: !prev.paused,
+                    pauseReason: !prev.paused ? prev.pauseReason : "",
+                    resumeAt: !prev.paused ? prev.resumeAt : "",
+                  }))
+                }
+              >
+                {form.paused ? "Resume" : "Pause"}
+              </button>
+            </div>
+            {form.paused && (
+              <div className="pause-fields">
+                <label>
+                  Why paused
+                  <input
+                    value={form.pauseReason}
+                    onChange={(e) =>
+                      setForm({ ...form, pauseReason: e.target.value })
+                    }
+                    placeholder="e.g. Material delay / client hold"
+                    required={form.paused}
+                  />
+                </label>
+                <label>
+                  Resume from
+                  <input
+                    type="date"
+                    value={form.resumeAt}
+                    onChange={(e) =>
+                      setForm({ ...form, resumeAt: e.target.value })
+                    }
+                    required={form.paused}
+                  />
+                </label>
+              </div>
+            )}
+          </div>
 
           <div className="full-width todo-dashboard">
             <div className="todo-progress-head">
@@ -632,7 +699,14 @@ export function AdminPanel({
                   <td>{task.engineer}</td>
                   <td>{task.start}</td>
                   <td>{task.end}</td>
-                  <td>{task.percentDone}%</td>
+                  <td>
+                    {task.percentDone}%
+                    {task.paused ? (
+                      <em className="status-badge paused admin-pause-tag">
+                        Paused
+                      </em>
+                    ) : null}
+                  </td>
                   <td className="row-actions">
                     <button
                       type="button"

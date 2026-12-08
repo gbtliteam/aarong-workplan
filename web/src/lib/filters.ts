@@ -1,14 +1,19 @@
 import type { Task } from "./types";
 
 export type TaskFilter = "all" | "running" | "completed";
-export type RunBadge = "in-progress" | "upcoming" | null;
+export type RunBadge = "in-progress" | "upcoming" | "paused" | null;
 
 export function isCompleted(task: Task) {
   return task.percentDone >= 100;
 }
 
+export function isPaused(task: Task) {
+  return Boolean(task.paused) && !isCompleted(task);
+}
+
 export function isStarted(task: Task, today: string) {
   if (isCompleted(task)) return false;
+  if (isPaused(task)) return false;
   if (task.start && task.start <= today) return true;
   if ((task.workDone?.length || 0) > 0) return true;
   if (task.percentDone > 0) return true;
@@ -17,9 +22,16 @@ export function isStarted(task: Task, today: string) {
 
 export function runBadge(task: Task, today: string): RunBadge {
   if (isCompleted(task)) return null;
+  if (isPaused(task)) return "paused";
   if (isStarted(task, today)) return "in-progress";
   if (task.start && task.start > today) return "upcoming";
   return "in-progress";
+}
+
+function runningRank(task: Task, today: string) {
+  if (isPaused(task)) return 1;
+  if (isStarted(task, today)) return 0;
+  return 2;
 }
 
 export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
@@ -32,10 +44,9 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
       .filter((task) => !isCompleted(task))
       .slice()
       .sort((a, b) => {
-        // In Progress first (date does not matter), then Upcoming by start ASC
-        const aStarted = isStarted(a, today) ? 0 : 1;
-        const bStarted = isStarted(b, today) ? 0 : 1;
-        if (aStarted !== bStarted) return aStarted - bStarted;
+        // In Progress → Paused → Upcoming (by start ASC)
+        const rankDiff = runningRank(a, today) - runningRank(b, today);
+        if (rankDiff !== 0) return rankDiff;
 
         const aKey = a.start || "9999-12-31";
         const bKey = b.start || "9999-12-31";
@@ -63,6 +74,7 @@ export function groupTasks(tasks: Task[]) {
 
 export function statusOf(task: Task, today: string) {
   if (isCompleted(task)) return "done";
+  if (isPaused(task)) return "paused";
   if (task.end && task.end < today && task.percentDone < 100) return "overdue";
   if (isStarted(task, today)) return "active";
   if (task.start && task.start > today) return "upcoming";

@@ -64,6 +64,15 @@ export function TaskRow({
     setOpen(true);
   }
 
+  const pauseTooltip = [
+    task.pauseReason ? `Why: ${task.pauseReason}` : "Temporarily paused",
+    task.resumeAt
+      ? `Resume from: ${formatDate(task.resumeAt)}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <>
       <tr
@@ -86,6 +95,16 @@ export function TaskRow({
             <span>{task.location}</span>
             {badge === "in-progress" && (
               <em className="status-badge in-progress">In Progress</em>
+            )}
+            {badge === "paused" && (
+              <em
+                className="status-badge paused has-tip"
+                title={pauseTooltip}
+                data-tip={pauseTooltip}
+                onClick={(e) => e.stopPropagation()}
+              >
+                Paused
+              </em>
             )}
             {badge === "upcoming" && (
               <em className="status-badge upcoming">Upcoming</em>
@@ -202,6 +221,18 @@ export function TaskRow({
                   <strong>{task.manpower || "—"}</strong>
                 </div>
               </div>
+
+              {task.paused && (
+                <div className="pause-note">
+                  <strong>Paused</strong>
+                  <p>
+                    {task.pauseReason || "Temporarily stopped"}
+                    {task.resumeAt
+                      ? ` · Resume from ${formatDate(task.resumeAt)}`
+                      : ""}
+                  </p>
+                </div>
+              )}
 
               <div className="modal-columns">
                 <section className="work-panel done">

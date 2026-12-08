@@ -92,6 +92,10 @@ export function normalizeTask(
       ? Math.round((workDone.length / totalWork) * 100)
       : Math.min(100, Math.max(0, Number(input.percentDone) || 0));
 
+  const paused = Boolean(input.paused) && percentDone < 100;
+  const pauseReason = paused ? input.pauseReason?.trim() || "" : "";
+  const resumeAt = paused ? input.resumeAt?.trim() || "" : "";
+
   return {
     id,
     phase: input.phase?.trim() || "Detection System Work",
@@ -104,6 +108,9 @@ export function normalizeTask(
     end,
     days: input.days && input.days > 0 ? Number(input.days) : calcDays(start, end),
     percentDone,
+    paused,
+    pauseReason,
+    resumeAt,
     workDone,
     workRemaining,
     workUpdatedAt: workChanged

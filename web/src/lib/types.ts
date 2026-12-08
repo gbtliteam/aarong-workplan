@@ -15,6 +15,9 @@ export type Task = {
   end: string;
   days: number;
   percentDone: number;
+  paused?: boolean;
+  pauseReason?: string;
+  resumeAt?: string;
   workDone?: WorkItem[];
   workRemaining?: WorkItem[];
   workUpdatedAt?: string;

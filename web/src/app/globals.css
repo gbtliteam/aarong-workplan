@@ -264,9 +264,46 @@ h2 {
   color: var(--accent);
 }
 
+.status-badge.paused {
+  background: rgba(107, 114, 128, 0.16);
+  color: #4b5563;
+  cursor: help;
+  position: relative;
+}
+
 .status-badge.upcoming {
   background: rgba(247, 148, 29, 0.14);
   color: var(--brand-orange);
+}
+
+.status-badge.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.45rem);
+  transform: translateX(-50%) translateY(4px);
+  width: max-content;
+  max-width: 16rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  background: #1f2937;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  z-index: 20;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+}
+
+.status-badge.has-tip:hover::after,
+.status-badge.has-tip:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .phase-block {
@@ -728,6 +765,59 @@ textarea {
   justify-content: flex-start;
 }
 
+.pause-panel {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(249, 250, 251, 0.95);
+}
+
+.pause-panel-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.pause-panel-head strong {
+  display: block;
+  margin: 0.15rem 0;
+}
+
+.pause-fields {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1.4fr 1fr;
+}
+
+.admin-pause-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+
+.pause-note {
+  margin-top: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: rgba(107, 114, 128, 0.1);
+  border: 1px solid rgba(107, 114, 128, 0.18);
+}
+
+.pause-note strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #4b5563;
+}
+
+.pause-note p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 .todo-dashboard {
   display: grid;
   gap: 0.9rem;
@@ -984,6 +1074,7 @@ button:disabled {
 
   .task-form,
   .todo-board,
+  .pause-fields,
   .modal-columns,
   .modal-hero,
   .modal-stats,
