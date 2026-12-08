@@ -6,6 +6,7 @@ import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 import {
   filterTasks,
   groupTasks,
+  isPaused,
   runBadge,
   statusOf,
   type TaskFilter,
@@ -16,6 +17,7 @@ import type { Workplan } from "@/lib/types";
 const FILTERS: { id: TaskFilter; label: string }[] = [
   { id: "all", label: "All Tasks" },
   { id: "running", label: "Running Tasks" },
+  { id: "paused", label: "Paused" },
   { id: "completed", label: "Completed Tasks" },
 ];
 
@@ -32,6 +34,9 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
     if (filter === "running") {
       return [{ subPhase: "Running Tasks", tasks: filteredTasks }];
     }
+    if (filter === "paused") {
+      return [{ subPhase: "Paused Tasks", tasks: filteredTasks }];
+    }
     if (filter === "completed") {
       return [{ subPhase: "Completed Tasks", tasks: filteredTasks }];
     }
@@ -41,6 +46,7 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
   const lastUpdated = latestWorkItemAt(workplan.tasks);
   const doneCount = workplan.tasks.filter((t) => t.percentDone >= 100).length;
   const runningCount = filterTasks(workplan.tasks, "running", today).length;
+  const pausedCount = workplan.tasks.filter(isPaused).length;
   const overall =
     workplan.tasks.length === 0
       ? 0
@@ -104,7 +110,7 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
               type="button"
               role="tab"
               aria-selected={filter === item.id}
-              className={`filter-btn${filter === item.id ? " is-active" : ""}`}
+              className={`filter-btn${filter === item.id ? " is-active" : ""}${item.id === "paused" ? " filter-btn-paused" : ""}`}
               onClick={() => setFilter(item.id)}
             >
               {item.label}
@@ -113,7 +119,9 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                   ? workplan.tasks.length
                   : item.id === "running"
                     ? runningCount
-                    : doneCount}
+                    : item.id === "paused"
+                      ? pausedCount
+                      : doneCount}
               </em>
             </button>
           ))}

@@ -244,6 +244,29 @@ h2 {
   color: #fff;
 }
 
+.filter-btn-paused {
+  border-color: rgba(247, 148, 29, 0.55);
+  color: #9a4d00;
+  background: rgba(247, 148, 29, 0.12);
+  font-weight: 700;
+}
+
+.filter-btn-paused em {
+  background: rgba(247, 148, 29, 0.2);
+  color: #9a4d00;
+}
+
+.filter-btn-paused.is-active {
+  background: var(--brand-orange);
+  border-color: var(--brand-orange);
+  color: #fff;
+}
+
+.filter-btn-paused.is-active em {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
 .location-cell {
   display: grid;
   gap: 0.35rem;

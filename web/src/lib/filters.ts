@@ -1,6 +1,6 @@
 import type { Task } from "./types";
 
-export type TaskFilter = "all" | "running" | "completed";
+export type TaskFilter = "all" | "running" | "paused" | "completed";
 export type RunBadge = "in-progress" | "upcoming" | "paused" | null;
 
 export function isCompleted(task: Task) {
@@ -37,6 +37,15 @@ function runningRank(task: Task, today: string) {
 export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
   if (filter === "completed") {
     return tasks.filter(isCompleted);
+  }
+
+  if (filter === "paused") {
+    return tasks.filter(isPaused).slice().sort((a, b) => {
+      const aKey = a.resumeAt || a.start || "9999-12-31";
+      const bKey = b.resumeAt || b.start || "9999-12-31";
+      if (aKey !== bKey) return aKey.localeCompare(bKey);
+      return a.id - b.id;
+    });
   }
 
   if (filter === "running") {
