@@ -1,36 +1,46 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import { TaskRow } from "@/components/TaskRow";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
+import {
+  filterTasks,
+  groupTasks,
+  runBadge,
+  statusOf,
+  type TaskFilter,
+} from "@/lib/filters";
 import { latestWorkItemAt } from "@/lib/task";
-import type { Task, Workplan } from "@/lib/types";
+import type { Workplan } from "@/lib/types";
 
-function groupTasks(tasks: Task[]) {
-  const groups: { subPhase: string; tasks: Task[] }[] = [];
-  for (const task of tasks) {
-    const key = task.subPhase || "General";
-    const last = groups[groups.length - 1];
-    if (!last || last.subPhase !== key) {
-      groups.push({ subPhase: key, tasks: [task] });
-    } else {
-      last.tasks.push(task);
-    }
-  }
-  return groups;
-}
-
-function statusOf(task: Task, today: string) {
-  if (task.percentDone >= 100) return "done";
-  if (task.end && task.end < today && task.percentDone < 100) return "overdue";
-  if (task.start && task.end && task.start <= today && today <= task.end)
-    return "active";
-  if (task.start && task.start > today) return "upcoming";
-  return "planned";
-}
+const FILTERS: { id: TaskFilter; label: string }[] = [
+  { id: "all", label: "All Tasks" },
+  { id: "running", label: "Running Tasks" },
+  { id: "completed", label: "Completed Tasks" },
+];
 
 export function WorkplanView({ workplan }: { workplan: Workplan }) {
   const today = todayISO();
-  const groups = groupTasks(workplan.tasks);
+  const [filter, setFilter] = useState<TaskFilter>("all");
+
+  const filteredTasks = useMemo(
+    () => filterTasks(workplan.tasks, filter, today),
+    [workplan.tasks, filter, today]
+  );
+
+  const groups = useMemo(() => {
+    if (filter === "running") {
+      return [{ subPhase: "Running Tasks", tasks: filteredTasks }];
+    }
+    if (filter === "completed") {
+      return [{ subPhase: "Completed Tasks", tasks: filteredTasks }];
+    }
+    return groupTasks(filteredTasks);
+  }, [filteredTasks, filter]);
+
   const lastUpdated = latestWorkItemAt(workplan.tasks);
   const doneCount = workplan.tasks.filter((t) => t.percentDone >= 100).length;
+  const runningCount = filterTasks(workplan.tasks, "running", today).length;
   const overall =
     workplan.tasks.length === 0
       ? 0
@@ -87,6 +97,28 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
       </header>
 
       <main className="content">
+        <div className="filter-bar" role="tablist" aria-label="Task filters">
+          {FILTERS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === item.id}
+              className={`filter-btn${filter === item.id ? " is-active" : ""}`}
+              onClick={() => setFilter(item.id)}
+            >
+              {item.label}
+              <em>
+                {item.id === "all"
+                  ? workplan.tasks.length
+                  : item.id === "running"
+                    ? runningCount
+                    : doneCount}
+              </em>
+            </button>
+          ))}
+        </div>
+
         {groups.map((group) => (
           <section key={group.subPhase} className="phase-block">
             <h2>{group.subPhase}</h2>
@@ -112,11 +144,17 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                       key={task.id}
                       task={task}
                       status={statusOf(task, today)}
+                      badge={
+                        filter === "running" ? runBadge(task, today) : null
+                      }
                     />
                   ))}
                 </tbody>
               </table>
             </div>
+            {group.tasks.length === 0 && (
+              <p className="empty">No tasks in this filter.</p>
+            )}
           </section>
         ))}
 

@@ -204,6 +204,71 @@ h2 {
   gap: 1rem;
 }
 
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.filter-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.filter-btn em {
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg-deep);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+}
+
+.filter-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.filter-btn.is-active em {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.location-cell {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.status-badge {
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+}
+
+.status-badge.in-progress {
+  background: rgba(0, 174, 239, 0.14);
+  color: var(--accent);
+}
+
+.status-badge.upcoming {
+  background: rgba(247, 148, 29, 0.14);
+  color: var(--brand-orange);
+}
+
 .phase-block {
   background: rgba(255, 253, 248, 0.72);
   border: 1px solid var(--line);
@@ -917,6 +982,15 @@ button:disabled {
   .title-row {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .filter-bar {
+    width: 100%;
+  }
+
+  .filter-btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .last-updated-text {

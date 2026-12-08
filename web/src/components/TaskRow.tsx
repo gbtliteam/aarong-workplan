@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import type { RunBadge } from "@/lib/filters";
 import type { Task, WorkItem } from "@/lib/types";
 
 function WorkItemRow({
@@ -25,7 +26,15 @@ function WorkItemRow({
   );
 }
 
-export function TaskRow({ task, status }: { task: Task; status: string }) {
+export function TaskRow({
+  task,
+  status,
+  badge = null,
+}: {
+  task: Task;
+  status: string;
+  badge?: RunBadge;
+}) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -72,7 +81,17 @@ export function TaskRow({ task, status }: { task: Task; status: string }) {
         aria-label={`Show details for ${task.location}`}
       >
         <td data-label="SL">{task.id}</td>
-        <td data-label="Work Location">{task.location}</td>
+        <td data-label="Work Location">
+          <div className="location-cell">
+            <span>{task.location}</span>
+            {badge === "in-progress" && (
+              <em className="status-badge in-progress">In Progress</em>
+            )}
+            {badge === "upcoming" && (
+              <em className="status-badge upcoming">Upcoming</em>
+            )}
+          </div>
+        </td>
         <td data-label="Description">{task.description}</td>
         <td data-label="Manpower">{task.manpower || "—"}</td>
         <td data-label="Engineer">{task.engineer || "—"}</td>
