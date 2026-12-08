@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import type { RunBadge } from "@/lib/filters";
@@ -37,6 +37,10 @@ export function TaskRow({
 }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [tipPos, setTipPos] = useState<{ top: number; left: number } | null>(
+    null
+  );
+  const pauseBadgeRef = useRef<HTMLEmElement>(null);
 
   const doneCount = task.workDone?.length || 0;
   const remainingCount = task.workRemaining?.length || 0;
@@ -60,6 +64,19 @@ export function TaskRow({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!tipPos) return;
+    function hide() {
+      setTipPos(null);
+    }
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, [tipPos]);
+
   function openDetails() {
     setOpen(true);
   }
@@ -72,6 +89,23 @@ export function TaskRow({
   ]
     .filter(Boolean)
     .join(" · ");
+
+  function showPauseTip() {
+    const el = pauseBadgeRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const tipWidth = Math.min(300, window.innerWidth - 16);
+    const left = Math.max(
+      8,
+      Math.min(rect.left, window.innerWidth - tipWidth - 8)
+    );
+    const top = Math.min(rect.bottom + 8, window.innerHeight - 8);
+    setTipPos({ top, left });
+  }
+
+  function hidePauseTip() {
+    setTipPos(null);
+  }
 
   return (
     <>
@@ -97,17 +131,21 @@ export function TaskRow({
               <em className="status-badge in-progress">In Progress</em>
             )}
             {badge === "paused" && (
-              <span
-                className="pause-badge-wrap"
+              <em
+                ref={pauseBadgeRef}
+                className="status-badge paused"
+                tabIndex={0}
+                aria-describedby={
+                  tipPos ? `pause-tip-${task.id}` : undefined
+                }
                 onClick={(e) => e.stopPropagation()}
+                onMouseEnter={showPauseTip}
+                onMouseLeave={hidePauseTip}
+                onFocus={showPauseTip}
+                onBlur={hidePauseTip}
               >
-                <em className="status-badge paused" tabIndex={0}>
-                  Paused
-                </em>
-                <span className="pause-tip" role="tooltip">
-                  {pauseTooltip}
-                </span>
-              </span>
+                Paused
+              </em>
             )}
             {badge === "upcoming" && (
               <em className="status-badge upcoming">Upcoming</em>
@@ -141,6 +179,20 @@ export function TaskRow({
           </button>
         </td>
       </tr>
+
+      {mounted &&
+        tipPos &&
+        createPortal(
+          <div
+            id={`pause-tip-${task.id}`}
+            className="pause-tip-fixed"
+            role="tooltip"
+            style={{ top: tipPos.top, left: tipPos.left }}
+          >
+            {pauseTooltip}
+          </div>,
+          document.body
+        )}
 
       {mounted &&
         open &&
