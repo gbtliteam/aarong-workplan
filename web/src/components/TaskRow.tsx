@@ -97,14 +97,17 @@ export function TaskRow({
               <em className="status-badge in-progress">In Progress</em>
             )}
             {badge === "paused" && (
-              <em
-                className="status-badge paused has-tip"
-                title={pauseTooltip}
-                data-tip={pauseTooltip}
+              <span
+                className="pause-badge-wrap"
                 onClick={(e) => e.stopPropagation()}
               >
-                Paused
-              </em>
+                <em className="status-badge paused" tabIndex={0}>
+                  Paused
+                </em>
+                <span className="pause-tip" role="tooltip">
+                  {pauseTooltip}
+                </span>
+              </span>
             )}
             {badge === "upcoming" && (
               <em className="status-badge upcoming">Upcoming</em>

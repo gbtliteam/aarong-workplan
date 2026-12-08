@@ -268,7 +268,6 @@ h2 {
   background: rgba(107, 114, 128, 0.16);
   color: #4b5563;
   cursor: help;
-  position: relative;
 }
 
 .status-badge.upcoming {
@@ -276,34 +275,33 @@ h2 {
   color: var(--brand-orange);
 }
 
-.status-badge.has-tip::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 0.45rem);
-  transform: translateX(-50%) translateY(4px);
-  width: max-content;
-  max-width: 16rem;
+.pause-badge-wrap {
+  position: relative;
+  display: inline-grid;
+  justify-items: start;
+  max-width: min(100%, 18rem);
+  z-index: 5;
+}
+
+.pause-tip {
+  display: none;
+  margin-top: 0.35rem;
   padding: 0.45rem 0.65rem;
   border-radius: 10px;
   background: #1f2937;
   color: #fff;
   font-size: 0.72rem;
   font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: 0;
+  line-height: 1.4;
+  text-align: left;
   white-space: normal;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  z-index: 20;
+  word-break: break-word;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
 }
 
-.status-badge.has-tip:hover::after,
-.status-badge.has-tip:focus-visible::after {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
+.pause-badge-wrap:hover .pause-tip,
+.pause-badge-wrap:focus-within .pause-tip {
+  display: block;
 }
 
 .phase-block {
