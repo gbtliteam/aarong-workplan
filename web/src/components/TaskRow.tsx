@@ -40,7 +40,7 @@ export function TaskRow({
   const [tipPos, setTipPos] = useState<{ top: number; left: number } | null>(
     null
   );
-  const pauseBadgeRef = useRef<HTMLEmElement>(null);
+  const pauseBadgeRef = useRef<HTMLElement>(null);
 
   const doneCount = task.workDone?.length || 0;
   const remainingCount = task.workRemaining?.length || 0;
