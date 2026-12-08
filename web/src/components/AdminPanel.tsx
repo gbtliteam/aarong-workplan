@@ -78,6 +78,9 @@ export function AdminPanel({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [taskFilter, setTaskFilter] = useState<"all" | "running" | "completed">(
+    "all"
+  );
 
   const subPhases = useMemo(() => {
     const set = new Set(
@@ -90,6 +93,28 @@ export function AdminPanel({
     ].forEach((s) => set.add(s));
     return Array.from(set);
   }, [workplan.tasks]);
+
+  const listedTasks = useMemo(() => {
+    const tasks = workplan.tasks.slice();
+    if (taskFilter === "completed") {
+      return tasks.filter((task) => task.percentDone >= 100);
+    }
+    if (taskFilter === "running") {
+      return tasks.filter((task) => task.percentDone < 100);
+    }
+    // All: incomplete first, completed last
+    return tasks.sort((a, b) => {
+      const aDone = a.percentDone >= 100 ? 1 : 0;
+      const bDone = b.percentDone >= 100 ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+      return a.id - b.id;
+    });
+  }, [workplan.tasks, taskFilter]);
+
+  const completedCount = workplan.tasks.filter(
+    (task) => task.percentDone >= 100
+  ).length;
+  const runningCount = workplan.tasks.length - completedCount;
 
   const livePercent = calcWorkPercent(
     form.workDone.length,
@@ -673,7 +698,45 @@ export function AdminPanel({
       </section>
 
       <section className="editor-card">
-        <h2>All tasks ({workplan.tasks.length})</h2>
+        <div className="admin-task-list-head">
+          <h2>
+            Tasks ({listedTasks.length}
+            {taskFilter !== "all" ? ` / ${workplan.tasks.length}` : ""})
+          </h2>
+          <div
+            className="filter-bar admin-filter-bar"
+            role="tablist"
+            aria-label="Admin task filters"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={taskFilter === "all"}
+              className={`filter-btn${taskFilter === "all" ? " is-active" : ""}`}
+              onClick={() => setTaskFilter("all")}
+            >
+              All <em>{workplan.tasks.length}</em>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={taskFilter === "running"}
+              className={`filter-btn${taskFilter === "running" ? " is-active" : ""}`}
+              onClick={() => setTaskFilter("running")}
+            >
+              Running <em>{runningCount}</em>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={taskFilter === "completed"}
+              className={`filter-btn${taskFilter === "completed" ? " is-active" : ""}`}
+              onClick={() => setTaskFilter("completed")}
+            >
+              Completed <em>{completedCount}</em>
+            </button>
+          </div>
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -690,8 +753,13 @@ export function AdminPanel({
               </tr>
             </thead>
             <tbody>
-              {workplan.tasks.map((task) => (
-                <tr key={task.id}>
+              {listedTasks.map((task) => (
+                <tr
+                  key={task.id}
+                  className={
+                    task.percentDone >= 100 ? "admin-task-done" : undefined
+                  }
+                >
                   <td>{task.id}</td>
                   <td>{task.subPhase}</td>
                   <td>{task.location}</td>
@@ -701,6 +769,11 @@ export function AdminPanel({
                   <td>{task.end}</td>
                   <td>
                     {task.percentDone}%
+                    {task.percentDone >= 100 ? (
+                      <em className="status-badge done admin-pause-tag">
+                        Done
+                      </em>
+                    ) : null}
                     {task.paused ? (
                       <em className="status-badge paused admin-pause-tag">
                         Paused
@@ -732,6 +805,13 @@ export function AdminPanel({
                   </td>
                 </tr>
               ))}
+              {listedTasks.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="empty">
+                    No tasks in this filter.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

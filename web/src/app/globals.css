@@ -699,6 +699,32 @@ button,
   align-items: flex-end;
 }
 
+.admin-task-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
+}
+
+.admin-task-list-head h2 {
+  margin: 0;
+}
+
+.admin-filter-bar {
+  margin: 0;
+}
+
+.status-badge.done {
+  background: rgba(34, 140, 78, 0.14);
+  color: var(--ok);
+}
+
+.admin-task-done td {
+  color: var(--muted);
+}
+
 .login-card,
 .editor-card {
   border-radius: 20px;
@@ -1111,6 +1137,7 @@ button:disabled {
   }
 
   .admin-header,
+  .admin-task-list-head,
   .hero-top,
   .footer,
   .footer-brand,
