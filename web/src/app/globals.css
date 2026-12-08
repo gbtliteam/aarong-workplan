@@ -265,9 +265,16 @@ h2 {
 }
 
 .status-badge.paused {
-  background: rgba(107, 114, 128, 0.16);
-  color: #4b5563;
+  background: linear-gradient(
+    135deg,
+    rgba(247, 148, 29, 0.28),
+    rgba(247, 148, 29, 0.14)
+  );
+  color: #9a4d00;
+  border: 1.5px solid rgba(247, 148, 29, 0.7);
+  box-shadow: 0 0 0 2px rgba(247, 148, 29, 0.12);
   cursor: help;
+  font-weight: 800;
 }
 
 .status-badge.upcoming {
