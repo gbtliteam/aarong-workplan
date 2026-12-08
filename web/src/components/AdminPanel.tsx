@@ -62,6 +62,10 @@ export function AdminPanel({
   const [form, setForm] = useState<FormState>(() => emptyForm(initialWorkplan));
   const [editingId, setEditingId] = useState<number | null>(null);
   const [newRemaining, setNewRemaining] = useState("");
+  const [editingRemainingIndex, setEditingRemainingIndex] = useState<
+    number | null
+  >(null);
+  const [editingRemainingText, setEditingRemainingText] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -165,6 +169,38 @@ export function AdminPanel({
       ...prev,
       workRemaining: prev.workRemaining.filter((_, i) => i !== index),
     }));
+    if (editingRemainingIndex === index) {
+      setEditingRemainingIndex(null);
+      setEditingRemainingText("");
+    }
+  }
+
+  function startEditRemaining(index: number) {
+    const item = form.workRemaining[index];
+    if (!item) return;
+    setEditingRemainingIndex(index);
+    setEditingRemainingText(item.text);
+  }
+
+  function cancelEditRemaining() {
+    setEditingRemainingIndex(null);
+    setEditingRemainingText("");
+  }
+
+  function saveEditRemaining() {
+    if (editingRemainingIndex == null) return;
+    const text = editingRemainingText.trim();
+    if (!text) return;
+    setForm((prev) => ({
+      ...prev,
+      workRemaining: prev.workRemaining.map((item, i) =>
+        i === editingRemainingIndex
+          ? { ...item, text, at: nowISO() }
+          : item
+      ),
+    }));
+    setEditingRemainingIndex(null);
+    setEditingRemainingText("");
   }
 
   function removeDone(index: number) {
@@ -215,6 +251,8 @@ export function AdminPanel({
     setEditingId(null);
     setForm(emptyForm(workplan));
     setNewRemaining("");
+    setEditingRemainingIndex(null);
+    setEditingRemainingText("");
     await refresh();
   }
 
@@ -233,6 +271,8 @@ export function AdminPanel({
       setEditingId(null);
       setForm(emptyForm(workplan));
       setNewRemaining("");
+      setEditingRemainingIndex(null);
+      setEditingRemainingText("");
     }
     setMessage("Task deleted");
     await refresh();
@@ -426,24 +466,76 @@ export function AdminPanel({
                   )}
                   {form.workRemaining.map((item, index) => (
                     <li key={`rem-${item.text}-${index}`} className="todo-item">
-                      <button
-                        type="button"
-                        className="todo-check"
-                        aria-label={`Mark complete: ${item.text}`}
-                        onClick={() => completeItem(index)}
-                        title="Mark as completed"
-                      />
-                      <div className="todo-item-body">
-                        <span>{item.text}</span>
-                        <small>{formatDateTime(item.at)}</small>
-                      </div>
-                      <button
-                        type="button"
-                        className="danger"
-                        onClick={() => removeRemaining(index)}
-                      >
-                        Delete
-                      </button>
+                      {editingRemainingIndex === index ? (
+                        <>
+                          <div className="todo-item-body todo-edit-body">
+                            <input
+                              value={editingRemainingText}
+                              onChange={(e) =>
+                                setEditingRemainingText(e.target.value)
+                              }
+                              autoFocus
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  saveEditRemaining();
+                                }
+                                if (e.key === "Escape") {
+                                  e.preventDefault();
+                                  cancelEditRemaining();
+                                }
+                              }}
+                            />
+                            <small>Press Enter to save</small>
+                          </div>
+                          <div className="todo-item-actions">
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={saveEditRemaining}
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={cancelEditRemaining}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="todo-check"
+                            aria-label={`Mark complete: ${item.text}`}
+                            onClick={() => completeItem(index)}
+                            title="Mark as completed"
+                          />
+                          <div className="todo-item-body">
+                            <span>{item.text}</span>
+                            <small>{formatDateTime(item.at)}</small>
+                          </div>
+                          <div className="todo-item-actions">
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={() => startEditRemaining(index)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="danger"
+                              onClick={() => removeRemaining(index)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -502,6 +594,8 @@ export function AdminPanel({
                   setEditingId(null);
                   setForm(emptyForm(workplan));
                   setNewRemaining("");
+                  setEditingRemainingIndex(null);
+                  setEditingRemainingText("");
                 }}
               >
                 Cancel
@@ -547,6 +641,8 @@ export function AdminPanel({
                         setEditingId(task.id);
                         setForm(taskToForm(task));
                         setNewRemaining("");
+                        setEditingRemainingIndex(null);
+                        setEditingRemainingText("");
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                     >

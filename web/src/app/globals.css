@@ -883,6 +883,25 @@ textarea {
   font-size: 0.75rem;
 }
 
+.todo-item-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.todo-edit-body {
+  grid-column: 1 / -1;
+}
+
+.todo-item:has(.todo-edit-body) {
+  grid-template-columns: 1fr;
+}
+
+.todo-edit-body input {
+  width: 100%;
+}
+
 button {
   border: none;
   border-radius: 12px;
