@@ -86,6 +86,12 @@ export function normalizeTask(
     .map((item) => item.at)
     .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0];
 
+  const totalWork = workDone.length + workRemaining.length;
+  const percentDone =
+    totalWork > 0
+      ? Math.round((workDone.length / totalWork) * 100)
+      : Math.min(100, Math.max(0, Number(input.percentDone) || 0));
+
   return {
     id,
     phase: input.phase?.trim() || "Detection System Work",
@@ -97,7 +103,7 @@ export function normalizeTask(
     start,
     end,
     days: input.days && input.days > 0 ? Number(input.days) : calcDays(start, end),
-    percentDone: Math.min(100, Math.max(0, Number(input.percentDone) || 0)),
+    percentDone,
     workDone,
     workRemaining,
     workUpdatedAt: workChanged
@@ -106,6 +112,12 @@ export function normalizeTask(
     createdAt: previous?.createdAt || input.createdAt || stamp,
     updatedAt: stamp,
   };
+}
+
+export function calcWorkPercent(doneCount: number, remainingCount: number) {
+  const total = doneCount + remainingCount;
+  if (total <= 0) return 0;
+  return Math.round((doneCount / total) * 100);
 }
 
 export function hasWorkDetails(task: Task) {

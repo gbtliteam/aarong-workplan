@@ -1,8 +1,9 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { calcDays } from "@/lib/dates";
-import type { Task, Workplan } from "@/lib/types";
+import { calcDays, formatDateTime, nowISO } from "@/lib/dates";
+import { calcWorkPercent } from "@/lib/task";
+import type { Task, WorkItem, Workplan } from "@/lib/types";
 
 type FormState = {
   phase: string;
@@ -14,9 +15,8 @@ type FormState = {
   start: string;
   end: string;
   days: string;
-  percentDone: string;
-  workDone: string;
-  workRemaining: string;
+  workDone: WorkItem[];
+  workRemaining: WorkItem[];
 };
 
 const emptyForm = (workplan: Workplan): FormState => ({
@@ -29,9 +29,8 @@ const emptyForm = (workplan: Workplan): FormState => ({
   start: workplan.projectStartDate || "",
   end: workplan.projectStartDate || "",
   days: "1",
-  percentDone: "0",
-  workDone: "",
-  workRemaining: "",
+  workDone: [],
+  workRemaining: [],
 });
 
 function taskToForm(task: Task): FormState {
@@ -45,11 +44,8 @@ function taskToForm(task: Task): FormState {
     start: task.start,
     end: task.end,
     days: String(task.days),
-    percentDone: String(task.percentDone),
-    workDone: (task.workDone || []).map((item) => item.text).join("\n"),
-    workRemaining: (task.workRemaining || [])
-      .map((item) => item.text)
-      .join("\n"),
+    workDone: [...(task.workDone || [])],
+    workRemaining: [...(task.workRemaining || [])],
   };
 }
 
@@ -65,6 +61,7 @@ export function AdminPanel({
   const [workplan, setWorkplan] = useState(initialWorkplan);
   const [form, setForm] = useState<FormState>(() => emptyForm(initialWorkplan));
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [newRemaining, setNewRemaining] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,6 +77,12 @@ export function AdminPanel({
     ].forEach((s) => set.add(s));
     return Array.from(set);
   }, [workplan.tasks]);
+
+  const livePercent = calcWorkPercent(
+    form.workDone.length,
+    form.workRemaining.length
+  );
+  const totalWork = form.workDone.length + form.workRemaining.length;
 
   async function refresh() {
     const res = await fetch("/api/workplan", { cache: "no-store" });
@@ -113,6 +116,7 @@ export function AdminPanel({
     setAuthed(false);
     setEditingId(null);
     setForm(emptyForm(workplan));
+    setNewRemaining("");
     setMessage("Logged out");
   }
 
@@ -123,6 +127,50 @@ export function AdminPanel({
       ...prev,
       ...next,
       days: String(calcDays(start, end) || Number(prev.days) || 0),
+    }));
+  }
+
+  function addRemainingItem() {
+    const text = newRemaining.trim();
+    if (!text) return;
+    setForm((prev) => ({
+      ...prev,
+      workRemaining: [...prev.workRemaining, { text, at: nowISO() }],
+    }));
+    setNewRemaining("");
+  }
+
+  function completeItem(index: number) {
+    setForm((prev) => {
+      const item = prev.workRemaining[index];
+      if (!item) return prev;
+      const workRemaining = prev.workRemaining.filter((_, i) => i !== index);
+      const workDone = [...prev.workDone, { ...item, at: nowISO() }];
+      return { ...prev, workDone, workRemaining };
+    });
+  }
+
+  function reopenItem(index: number) {
+    setForm((prev) => {
+      const item = prev.workDone[index];
+      if (!item) return prev;
+      const workDone = prev.workDone.filter((_, i) => i !== index);
+      const workRemaining = [...prev.workRemaining, { ...item, at: nowISO() }];
+      return { ...prev, workDone, workRemaining };
+    });
+  }
+
+  function removeRemaining(index: number) {
+    setForm((prev) => ({
+      ...prev,
+      workRemaining: prev.workRemaining.filter((_, i) => i !== index),
+    }));
+  }
+
+  function removeDone(index: number) {
+    setForm((prev) => ({
+      ...prev,
+      workDone: prev.workDone.filter((_, i) => i !== index),
     }));
   }
 
@@ -142,9 +190,9 @@ export function AdminPanel({
       start: form.start,
       end: form.end,
       days: Number(form.days) || calcDays(form.start, form.end),
-      percentDone: Number(form.percentDone) || 0,
-      workDone: form.workDone.split("\n"),
-      workRemaining: form.workRemaining.split("\n"),
+      percentDone: livePercent,
+      workDone: form.workDone,
+      workRemaining: form.workRemaining,
     };
 
     const res = await fetch(
@@ -166,6 +214,7 @@ export function AdminPanel({
     setMessage(editingId == null ? "Task added" : "Task updated");
     setEditingId(null);
     setForm(emptyForm(workplan));
+    setNewRemaining("");
     await refresh();
   }
 
@@ -183,6 +232,7 @@ export function AdminPanel({
     if (editingId === id) {
       setEditingId(null);
       setForm(emptyForm(workplan));
+      setNewRemaining("");
     }
     setMessage("Task deleted");
     await refresh();
@@ -330,38 +380,116 @@ export function AdminPanel({
               onChange={(e) => setForm({ ...form, days: e.target.value })}
             />
           </label>
-          <label>
-            % Done
-            <input
-              type="number"
-              min={0}
-              max={100}
-              value={form.percentDone}
-              onChange={(e) =>
-                setForm({ ...form, percentDone: e.target.value })
-              }
-            />
-          </label>
-          <label className="full-width">
-            Completed work (one per line)
-            <textarea
-              rows={4}
-              value={form.workDone}
-              onChange={(e) => setForm({ ...form, workDone: e.target.value })}
-              placeholder="2 cable laying to push button"
-            />
-          </label>
-          <label className="full-width">
-            Remaining work (one per line)
-            <textarea
-              rows={4}
-              value={form.workRemaining}
-              onChange={(e) =>
-                setForm({ ...form, workRemaining: e.target.value })
-              }
-              placeholder="Push Button to another push button"
-            />
-          </label>
+
+          <div className="full-width todo-dashboard">
+            <div className="todo-progress-head">
+              <div>
+                <p className="eyebrow">Work progress</p>
+                <strong className="todo-percent">{livePercent}% Completed</strong>
+                <p className="hint">
+                  {form.workDone.length} completed / {totalWork || 0} total
+                  work items
+                </p>
+              </div>
+              <div className="todo-progress-bar" aria-hidden>
+                <span style={{ width: `${livePercent}%` }} />
+              </div>
+            </div>
+
+            <div className="todo-board">
+              <section className="todo-column remaining">
+                <div className="todo-column-head">
+                  <h3>Remaining Work</h3>
+                  <em>{form.workRemaining.length}</em>
+                </div>
+
+                <div className="todo-add">
+                  <input
+                    value={newRemaining}
+                    onChange={(e) => setNewRemaining(e.target.value)}
+                    placeholder="Add remaining work item"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addRemainingItem();
+                      }
+                    }}
+                  />
+                  <button type="button" className="ghost" onClick={addRemainingItem}>
+                    Add
+                  </button>
+                </div>
+
+                <ul className="todo-list">
+                  {form.workRemaining.length === 0 && (
+                    <li className="todo-empty">No remaining work items.</li>
+                  )}
+                  {form.workRemaining.map((item, index) => (
+                    <li key={`rem-${item.text}-${index}`} className="todo-item">
+                      <button
+                        type="button"
+                        className="todo-check"
+                        aria-label={`Mark complete: ${item.text}`}
+                        onClick={() => completeItem(index)}
+                        title="Mark as completed"
+                      />
+                      <div className="todo-item-body">
+                        <span>{item.text}</span>
+                        <small>{formatDateTime(item.at)}</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={() => removeRemaining(index)}
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="todo-column completed">
+                <div className="todo-column-head">
+                  <h3>Completed Work</h3>
+                  <em>{form.workDone.length}</em>
+                </div>
+                <ul className="todo-list">
+                  {form.workDone.length === 0 && (
+                    <li className="todo-empty">No completed work items yet.</li>
+                  )}
+                  {form.workDone.map((item, index) => (
+                    <li
+                      key={`done-${item.text}-${index}`}
+                      className="todo-item is-done"
+                    >
+                      <button
+                        type="button"
+                        className="todo-check is-checked"
+                        aria-label={`Move back to remaining: ${item.text}`}
+                        onClick={() => reopenItem(index)}
+                        title="Move back to remaining"
+                      >
+                        ✓
+                      </button>
+                      <div className="todo-item-body">
+                        <span>{item.text}</span>
+                        <small>{formatDateTime(item.at)}</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={() => removeDone(index)}
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </div>
+
           <div className="form-actions">
             <button type="submit" disabled={busy}>
               {busy ? "Saving..." : editingId == null ? "Add task" : "Update"}
@@ -373,6 +501,7 @@ export function AdminPanel({
                 onClick={() => {
                   setEditingId(null);
                   setForm(emptyForm(workplan));
+                  setNewRemaining("");
                 }}
               >
                 Cancel
@@ -417,6 +546,7 @@ export function AdminPanel({
                       onClick={() => {
                         setEditingId(task.id);
                         setForm(taskToForm(task));
+                        setNewRemaining("");
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                     >
