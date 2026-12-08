@@ -224,6 +224,29 @@ export function TaskRow({
                 </button>
               </div>
 
+              {task.paused && (
+                <div className="pause-note" role="status">
+                  <div className="pause-note-head">
+                    <em className="status-badge paused">Paused</em>
+                    <strong>Work temporarily stopped</strong>
+                  </div>
+                  <div className="pause-note-grid">
+                    <div>
+                      <span>Why</span>
+                      <p>{task.pauseReason || "Temporarily stopped"}</p>
+                    </div>
+                    <div>
+                      <span>Resume from</span>
+                      <p>
+                        {task.resumeAt
+                          ? formatDate(task.resumeAt)
+                          : "Not set"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="modal-hero">
                 <div
                   className="progress-ring"
@@ -276,18 +299,6 @@ export function TaskRow({
                   <strong>{task.manpower || "—"}</strong>
                 </div>
               </div>
-
-              {task.paused && (
-                <div className="pause-note">
-                  <strong>Paused</strong>
-                  <p>
-                    {task.pauseReason || "Temporarily stopped"}
-                    {task.resumeAt
-                      ? ` · Resume from ${formatDate(task.resumeAt)}`
-                      : ""}
-                  </p>
-                </div>
-              )}
 
               <div className="modal-columns">
                 <section className="work-panel done">
