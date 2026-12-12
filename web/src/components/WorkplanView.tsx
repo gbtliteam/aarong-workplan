@@ -44,7 +44,11 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
     // All Tasks: incomplete first (by sub-phase), completed last
     const incomplete = filteredTasks.filter((task) => task.percentDone < 100);
     const completed = filteredTasks.filter((task) => task.percentDone >= 100);
-    return [...groupTasks(incomplete), ...groupTasks(completed)];
+    const groupsList = groupTasks(incomplete);
+    if (completed.length > 0) {
+      groupsList.push({ subPhase: "Completed Tasks", tasks: completed });
+    }
+    return groupsList;
   }, [filteredTasks, filter]);
 
   const lastUpdated = latestWorkItemAt(workplan.tasks);
@@ -131,8 +135,11 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
           ))}
         </div>
 
-        {groups.map((group) => (
-          <section key={group.subPhase} className="phase-block">
+        {groups.map((group, index) => (
+          <section
+            key={`${filter}-${index}-${group.subPhase}`}
+            className="phase-block"
+          >
             <h2>{group.subPhase}</h2>
             <div className="table-wrap">
               <table>
