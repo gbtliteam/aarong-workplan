@@ -40,7 +40,11 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
     if (filter === "completed") {
       return [{ subPhase: "Completed Tasks", tasks: filteredTasks }];
     }
-    return groupTasks(filteredTasks);
+
+    // All Tasks: incomplete first (by sub-phase), completed last
+    const incomplete = filteredTasks.filter((task) => task.percentDone < 100);
+    const completed = filteredTasks.filter((task) => task.percentDone >= 100);
+    return [...groupTasks(incomplete), ...groupTasks(completed)];
   }, [filteredTasks, filter]);
 
   const lastUpdated = latestWorkItemAt(workplan.tasks);
