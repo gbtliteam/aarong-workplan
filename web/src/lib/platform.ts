@@ -425,6 +425,66 @@ export async function createProject(input: {
   return project;
 }
 
+export async function updateProject(
+  id: string,
+  input: {
+    name?: string;
+    client?: string;
+    slug?: string;
+    submittedBy?: string;
+    projectStartDate?: string;
+  }
+): Promise<Project> {
+  const platform = await ensurePlatform();
+  const index = platform.projects.findIndex((p) => p.id === id);
+  if (index < 0) throw new Error("Project not found");
+
+  const current = platform.projects[index];
+  let nextSlug = current.slug;
+
+  if (typeof input.slug === "string" && input.slug.trim()) {
+    const wanted = slugify(input.slug);
+    if (isReservedSlug(wanted)) {
+      throw new Error("This URL slug is reserved");
+    }
+    if (
+      platform.projects.some(
+        (p) => p.id !== id && p.slug?.toLowerCase() === wanted
+      )
+    ) {
+      throw new Error("This URL slug is already in use");
+    }
+    nextSlug = wanted;
+  }
+
+  const updated: Project = {
+    ...current,
+    name: input.name?.trim() || current.name,
+    client: input.client?.trim() || current.client,
+    slug: nextSlug,
+    submittedBy: input.submittedBy?.trim() || current.submittedBy,
+    projectStartDate:
+      input.projectStartDate?.trim() || current.projectStartDate,
+    updatedAt: nowISO(),
+  };
+
+  platform.projects[index] = updated;
+  await savePlatform(platform);
+
+  // Keep workplan header in sync with project meta
+  const workplan = await getProjectWorkplan(updated);
+  const synced: Workplan = {
+    ...workplan,
+    title: updated.name,
+    client: updated.client,
+    submittedBy: updated.submittedBy,
+    projectStartDate: updated.projectStartDate,
+  };
+  await saveProjectWorkplan(updated, synced);
+
+  return updated;
+}
+
 function projectWorkplanKey(projectId: string) {
   return `platform:workplan:${projectId}`;
 }

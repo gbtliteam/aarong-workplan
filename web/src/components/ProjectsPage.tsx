@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CommandShell } from "@/components/CommandShell";
 import { formatDateTime } from "@/lib/dates";
 import type { ProjectSummary } from "@/lib/dashboard";
@@ -37,8 +38,49 @@ export function ProjectsPage({
   const [filter, setFilter] = useState<ProjectFilter>("all");
   const [search, setSearch] = useState("");
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editClient, setEditClient] = useState("");
+  const [editSlug, setEditSlug] = useState("");
+  const [editSubmittedBy, setEditSubmittedBy] = useState("");
+  const [editStartDate, setEditStartDate] = useState("");
+
   const canCreate = initialUser.role === "super_admin";
+  const canEdit = canCreate;
   const canManageUsers = initialUser.role === "super_admin";
+
+  const editingProject = useMemo(
+    () => projects.find((p) => p.id === editingId) || null,
+    [projects, editingId]
+  );
+
+  useEffect(() => {
+    if (!editingProject) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") cancelEdit();
+    }
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [editingProject]);
+
+  function startEdit(project: ProjectCard) {
+    setEditingId(project.id);
+    setEditName(project.name);
+    setEditClient(project.client);
+    setEditSlug(project.slug || "");
+    setEditSubmittedBy(project.submittedBy || "");
+    setEditStartDate(project.projectStartDate || "");
+    setError("");
+    setMessage("");
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+  }
 
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -109,6 +151,35 @@ export function ProjectsPage({
     setSlug("");
     setStartDate("");
     setMessage(`Project “${project.name}” created — public /${project.slug}`);
+    await refreshProjects();
+  }
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editingProject || !editName.trim()) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const res = await fetch(`/api/projects/${editingProject.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: editName.trim(),
+        client: editClient.trim() || editName.trim(),
+        slug: editSlug.trim() || undefined,
+        submittedBy: editSubmittedBy.trim() || undefined,
+        projectStartDate: editStartDate || undefined,
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not update project");
+      return;
+    }
+    const project = (await res.json()) as Project;
+    setMessage(`Updated “${project.name}” — public /${project.slug}`);
+    cancelEdit();
     await refreshProjects();
   }
 
@@ -248,6 +319,7 @@ export function ProjectsPage({
                 <th>Overdue</th>
                 <th>Done</th>
                 <th>Updated</th>
+                {canEdit && <th />}
               </tr>
             </thead>
             <tbody>
@@ -294,11 +366,23 @@ export function ProjectsPage({
                     {project.summary.done}/{project.summary.total}
                   </td>
                   <td>{formatDateTime(project.summary.lastUpdated)}</td>
+                  {canEdit && (
+                    <td className="row-actions">
+                      <button
+                        type="button"
+                        className="ghost"
+                        onClick={() => startEdit(project)}
+                        disabled={busy}
+                      >
+                        Edit
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
               {filteredProjects.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="empty">
+                  <td colSpan={canEdit ? 10 : 9} className="empty">
                     {hasQuery
                       ? "No projects match this search or filter."
                       : "No projects yet."}
@@ -309,6 +393,98 @@ export function ProjectsPage({
           </table>
         </div>
       </section>
+
+      {editingProject &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={cancelEdit}
+            role="presentation"
+          >
+            <div
+              className="modal-card user-edit-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="edit-project-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">Projects</p>
+                  <h3 id="edit-project-title">Edit project</h3>
+                  <p className="modal-sub">/{editingProject.slug}</p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={cancelEdit}
+                  disabled={busy}
+                >
+                  Close
+                </button>
+              </div>
+
+              {error && <p className="error banner">{error}</p>}
+
+              <form className="task-form" onSubmit={saveEdit}>
+                <label>
+                  Project name
+                  <input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                </label>
+                <label>
+                  Client
+                  <input
+                    value={editClient}
+                    onChange={(e) => setEditClient(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Public URL slug
+                  <input
+                    value={editSlug}
+                    onChange={(e) => setEditSlug(e.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  Submitted by
+                  <input
+                    value={editSubmittedBy}
+                    onChange={(e) => setEditSubmittedBy(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Start date
+                  <input
+                    type="date"
+                    value={editStartDate}
+                    onChange={(e) => setEditStartDate(e.target.value)}
+                  />
+                </label>
+                <div className="form-actions">
+                  <button type="submit" disabled={busy}>
+                    {busy ? "Saving..." : "Save changes"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={cancelEdit}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </CommandShell>
   );
 }
