@@ -272,7 +272,7 @@ export function AdminDashboard({
           </section>
         )}
 
-        <section className="cmd-panel">
+        <section className="cmd-panel" id="projects">
           <div className="cmd-panel-head">
             <h2>
               Projects

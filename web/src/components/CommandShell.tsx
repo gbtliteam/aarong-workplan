@@ -1,8 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { PublicUser } from "@/lib/platform-types";
+
+function navClass(active: boolean) {
+  return active ? "cmd-nav-item cmd-nav-item--active" : "cmd-nav-item";
+}
 
 export function CommandShell({
   user,
@@ -13,10 +18,13 @@ export function CommandShell({
   canManageUsers?: boolean;
   children: ReactNode;
 }) {
-  const pathname = usePathname() || "/admin";
+  const pathname = usePathname() || "";
   const onUsers = pathname.startsWith("/admin/users");
   const onProject = pathname.startsWith("/admin/projects/");
-  const onOverview = pathname === "/admin" || pathname === "/admin/";
+  const onOverview =
+    pathname === "/admin" ||
+    pathname === "/admin/" ||
+    (!onUsers && !onProject && pathname.startsWith("/admin"));
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -36,30 +44,30 @@ export function CommandShell({
           <strong>Workplan</strong>
         </div>
         <nav className="cmd-nav">
-          <a
-            className={onOverview ? "is-active" : undefined}
+          <Link
+            className={navClass(onOverview && !onProject)}
             href="/admin"
-            aria-current={onOverview ? "page" : undefined}
+            aria-current={onOverview && !onProject ? "page" : undefined}
           >
             Overview
-          </a>
-          <a
-            className={onProject ? "is-active" : undefined}
-            href="/admin"
+          </Link>
+          <Link
+            className={navClass(onProject)}
+            href="/admin#projects"
             aria-current={onProject ? "page" : undefined}
           >
             Projects
-          </a>
+          </Link>
           {canManageUsers && (
-            <a
-              className={onUsers ? "is-active" : undefined}
+            <Link
+              className={navClass(onUsers)}
               href="/admin/users"
               aria-current={onUsers ? "page" : undefined}
             >
               Users & access
-            </a>
+            </Link>
           )}
-          <a href="/" target="_blank" rel="noreferrer">
+          <a className="cmd-nav-item" href="/" target="_blank" rel="noreferrer">
             Public view
           </a>
         </nav>

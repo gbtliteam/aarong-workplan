@@ -773,28 +773,33 @@ button,
 
 .cmd-nav {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.35rem;
   align-content: start;
 }
 
-.cmd-nav a {
-  color: #b7cfe0;
+.cmd-nav .cmd-nav-item {
+  color: #c5d8e8 !important;
   text-decoration: none;
   border-radius: 10px;
-  padding: 0.65rem 0.75rem;
+  padding: 0.7rem 0.8rem;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
+  border: 1px solid transparent;
+  background: transparent;
+  display: block;
 }
 
-.cmd-nav a:hover {
-  background: rgba(0, 174, 239, 0.14);
-  color: #fff;
+.cmd-nav .cmd-nav-item:hover {
+  background: rgba(0, 174, 239, 0.16);
+  color: #fff !important;
 }
 
-.cmd-nav a.is-active {
-  background: rgba(0, 174, 239, 0.22);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 174, 239, 0.35);
+.cmd-nav .cmd-nav-item--active,
+.cmd-nav .cmd-nav-item--active:hover {
+  background: #00aeef !important;
+  color: #001526 !important;
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 8px 18px rgba(0, 174, 239, 0.35);
 }
 
 .cmd-side-foot {
