@@ -866,6 +866,7 @@ export function AdminPanel({
       <CommandShell
         user={currentUser}
         canManageUsers={currentUser?.role === "super_admin"}
+        activeNav="projects"
       >
         {body}
       </CommandShell>

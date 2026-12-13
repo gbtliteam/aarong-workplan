@@ -141,7 +141,7 @@ export function UsersAdmin({
   }
 
   return (
-    <CommandShell user={currentUser} canManageUsers>
+    <CommandShell user={currentUser} canManageUsers activeNav="users">
       <header className="cmd-head">
         <div>
           <p className="eyebrow">Access control</p>

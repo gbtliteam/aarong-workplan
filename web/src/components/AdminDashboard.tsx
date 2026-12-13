@@ -181,7 +181,7 @@ export function AdminDashboard({
   }
 
   return (
-    <CommandShell user={user} canManageUsers={canManageUsers}>
+    <CommandShell user={user} canManageUsers={canManageUsers} activeNav="overview">
         <header className="cmd-head">
           <div>
             <p className="eyebrow">Operations</p>
