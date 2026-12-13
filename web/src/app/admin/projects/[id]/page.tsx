@@ -6,7 +6,7 @@ import {
   getSessionUser,
   isAdminAuthenticated,
 } from "@/lib/auth";
-import { getProject, getProjectWorkplan } from "@/lib/platform";
+import { getProject, getProjectWorkplan, publicUser } from "@/lib/platform";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -38,6 +38,7 @@ export default async function ProjectAdminPage({ params }: Props) {
       projectId={project.id}
       projectName={project.name}
       readOnly={!access.canEdit}
+      currentUser={publicUser(user)}
     />
   );
 }

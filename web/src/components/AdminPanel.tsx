@@ -1,8 +1,10 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { CommandShell } from "@/components/CommandShell";
 import { calcDays, formatDateTime, nowISO } from "@/lib/dates";
 import { calcWorkPercent } from "@/lib/task";
+import type { PublicUser } from "@/lib/platform-types";
 import type { Task, WorkItem, Workplan } from "@/lib/types";
 
 type FormState = {
@@ -65,6 +67,7 @@ export function AdminPanel({
   projectName,
   editorOnly = false,
   readOnly = false,
+  currentUser = null,
 }: {
   initialWorkplan: Workplan;
   initiallyAuthed: boolean;
@@ -72,6 +75,7 @@ export function AdminPanel({
   projectName?: string;
   editorOnly?: boolean;
   readOnly?: boolean;
+  currentUser?: PublicUser | null;
 }) {
   const [authed, setAuthed] = useState(initiallyAuthed || editorOnly);
   const [email, setEmail] = useState("");
@@ -379,9 +383,9 @@ export function AdminPanel({
     );
   }
 
-  return (
-    <div className="admin-shell">
-      <header className="admin-header">
+  const body = (
+    <>
+      <header className="cmd-head">
         <div>
           <p className="eyebrow">Project workplan</p>
           <h1>{projectName || "Workplan editor"}</h1>
@@ -389,16 +393,12 @@ export function AdminPanel({
             <p className="hint">View only — you do not have edit access.</p>
           )}
         </div>
-        <div className="admin-actions">
-          <a href="/admin">← Dashboard</a>
+        <div className="cmd-head-actions">
           {projectId === "aarong-center" && (
-            <a href="/" target="_blank" rel="noreferrer">
+            <a className="cmd-text-link" href="/" target="_blank" rel="noreferrer">
               Open public view
             </a>
           )}
-          <button type="button" className="ghost" onClick={logout}>
-            Logout
-          </button>
         </div>
       </header>
 
@@ -858,6 +858,19 @@ export function AdminPanel({
           </table>
         </div>
       </section>
-    </div>
+    </>
   );
+
+  if (editorOnly) {
+    return (
+      <CommandShell
+        user={currentUser}
+        canManageUsers={currentUser?.role === "super_admin"}
+      >
+        {body}
+      </CommandShell>
+    );
+  }
+
+  return <div className="admin-shell">{body}</div>;
 }

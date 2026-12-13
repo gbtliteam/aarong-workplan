@@ -847,8 +847,25 @@ button,
   font-size: clamp(1.5rem, 2.6vw, 2rem);
 }
 
+.cmd-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
 .cmd-head-actions button {
   background: var(--accent);
+}
+
+.cmd-text-link {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 0.65rem 0.9rem;
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
 .cmd-kpis {

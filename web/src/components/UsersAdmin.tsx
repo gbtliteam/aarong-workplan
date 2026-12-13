@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { CommandShell } from "@/components/CommandShell";
 import type { Project, ProjectMember, PublicUser } from "@/lib/platform-types";
 
 type MembershipRow = ProjectMember & {
@@ -20,12 +21,13 @@ const MEMBER_ROLES: ProjectMember["role"][] = [
 export function UsersAdmin({
   initialUsers,
   projects,
-  currentUserId,
+  currentUser,
 }: {
   initialUsers: UserRow[];
   projects: Project[];
-  currentUserId: string;
+  currentUser: PublicUser;
 }) {
+  const currentUserId = currentUser.id;
   const [users, setUsers] = useState(initialUsers);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -139,17 +141,14 @@ export function UsersAdmin({
   }
 
   return (
-    <div className="admin-shell admin-dashboard">
-      <header className="admin-header">
+    <CommandShell user={currentUser} canManageUsers>
+      <header className="cmd-head">
         <div>
           <p className="eyebrow">Access control</p>
           <h1>Users & permissions</h1>
           <p className="hint">
             Create users and assign project access (admin / editor / viewer).
           </p>
-        </div>
-        <div className="admin-actions">
-          <a href="/admin">← Dashboard</a>
         </div>
       </header>
 
@@ -334,6 +333,6 @@ export function UsersAdmin({
           </table>
         </div>
       </section>
-    </div>
+    </CommandShell>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { CommandShell } from "@/components/CommandShell";
 import { formatDateTime } from "@/lib/dates";
 import { dashboardKpis, type ProjectSummary } from "@/lib/dashboard";
 import type { Project, PublicUser } from "@/lib/platform-types";
@@ -105,14 +106,6 @@ export function AdminDashboard({
     await refreshProjects();
   }
 
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setAuthed(false);
-    setUser(null);
-    setProjects([]);
-    setMessage("");
-  }
-
   async function createProject(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
@@ -188,39 +181,7 @@ export function AdminDashboard({
   }
 
   return (
-    <div className="cmd-shell">
-      <aside className="cmd-sidebar" aria-label="Admin navigation">
-        <div className="cmd-brand">
-          <img
-            src="/genesis-logo.png"
-            alt="Genesis Engineering Ltd."
-            width={140}
-            height={42}
-          />
-          <strong>Workplan</strong>
-        </div>
-        <nav className="cmd-nav">
-          <a className="is-active" href="/admin">
-            Overview
-          </a>
-          <a href="/admin">Projects</a>
-          {canManageUsers && <a href="/admin/users">Users & access</a>}
-          <a href="/" target="_blank" rel="noreferrer">
-            Public view
-          </a>
-        </nav>
-        <div className="cmd-side-foot">
-          <p>
-            {user?.name || "Admin"}
-            <span>{user?.role?.replace("_", " ") || "user"}</span>
-          </p>
-          <button type="button" className="ghost" onClick={logout}>
-            Logout
-          </button>
-        </div>
-      </aside>
-
-      <main className="cmd-main">
+    <CommandShell user={user} canManageUsers={canManageUsers}>
         <header className="cmd-head">
           <div>
             <p className="eyebrow">Operations</p>
@@ -392,7 +353,6 @@ export function AdminDashboard({
             </table>
           </div>
         </section>
-      </main>
-    </div>
+    </CommandShell>
   );
 }

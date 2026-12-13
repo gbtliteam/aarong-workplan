@@ -33,7 +33,14 @@ export default async function UsersPage() {
     <UsersAdmin
       initialUsers={withMemberships}
       projects={projects}
-      currentUserId={user.id}
+      currentUser={{
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        active: user.active,
+        createdAt: user.createdAt,
+      }}
     />
   );
 }
