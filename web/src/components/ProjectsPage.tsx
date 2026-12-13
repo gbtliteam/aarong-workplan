@@ -35,18 +35,30 @@ export function ProjectsPage({
   const [slug, setSlug] = useState("");
   const [startDate, setStartDate] = useState("");
   const [filter, setFilter] = useState<ProjectFilter>("all");
+  const [search, setSearch] = useState("");
 
   const canCreate = initialUser.role === "super_admin";
   const canManageUsers = initialUser.role === "super_admin";
 
   const filteredProjects = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return projects
       .filter((project) => {
-        if (filter === "paused") return project.summary.paused > 0;
-        if (filter === "overdue") return project.summary.overdue > 0;
-        if (filter === "active") return project.summary.inProgress > 0;
-        if (filter === "low") return project.summary.overall < 50;
-        return true;
+        if (filter === "paused" && project.summary.paused <= 0) return false;
+        if (filter === "overdue" && project.summary.overdue <= 0) return false;
+        if (filter === "active" && project.summary.inProgress <= 0) return false;
+        if (filter === "low" && project.summary.overall >= 50) return false;
+        if (!q) return true;
+        const hay = [
+          project.name,
+          project.client,
+          project.slug,
+          project.submittedBy,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(q);
       })
       .slice()
       .sort((a, b) => {
@@ -58,7 +70,9 @@ export function ProjectsPage({
           : 0;
         return bTime - aTime;
       });
-  }, [projects, filter]);
+  }, [projects, filter, search]);
+
+  const hasQuery = filter !== "all" || search.trim().length > 0;
 
   async function refreshProjects() {
     const res = await fetch("/api/projects", { cache: "no-store" });
@@ -177,9 +191,22 @@ export function ProjectsPage({
             All projects
             <em>
               {filteredProjects.length}
-              {filter !== "all" ? ` / ${projects.length}` : ""}
+              {hasQuery ? ` / ${projects.length}` : ""}
             </em>
           </h2>
+        </div>
+
+        <div className="cmd-search-bar">
+          <label className="cmd-search">
+            <span className="sr-only">Search projects</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name, client, or slug…"
+              autoComplete="off"
+            />
+          </label>
           <div className="cmd-filters" role="tablist" aria-label="Filters">
             {FILTERS.map((item) => (
               <button
@@ -194,6 +221,18 @@ export function ProjectsPage({
               </button>
             ))}
           </div>
+          {hasQuery && (
+            <button
+              type="button"
+              className="cmd-clear-filters"
+              onClick={() => {
+                setSearch("");
+                setFilter("all");
+              }}
+            >
+              Clear
+            </button>
+          )}
         </div>
 
         <div className="cmd-table-wrap">
@@ -260,7 +299,9 @@ export function ProjectsPage({
               {filteredProjects.length === 0 && (
                 <tr>
                   <td colSpan={9} className="empty">
-                    No projects in this filter.
+                    {hasQuery
+                      ? "No projects match this search or filter."
+                      : "No projects yet."}
                   </td>
                 </tr>
               )}
