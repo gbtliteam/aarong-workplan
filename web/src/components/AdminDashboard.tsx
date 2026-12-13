@@ -108,7 +108,7 @@ export function AdminDashboard({
           <button type="submit" disabled={busy}>
             {busy ? "Checking..." : "Login"}
           </button>
-          <a href="/">← Back to public view</a>
+          <a href="/aarong">← Back to /aarong</a>
         </form>
       </div>
     );
@@ -174,8 +174,8 @@ export function AdminDashboard({
         <div className="cmd-quick-links">
           <Link href="/admin/projects">All projects list →</Link>
           {canManageUsers && <Link href="/admin/users">Users & access →</Link>}
-          <a href="/" target="_blank" rel="noreferrer">
-            Public Aarong view →
+          <a href="/aarong" target="_blank" rel="noreferrer">
+            Public /aarong →
           </a>
         </div>
       </section>

@@ -65,6 +65,7 @@ export function AdminPanel({
   initiallyAuthed,
   projectId,
   projectName,
+  projectSlug,
   editorOnly = false,
   readOnly = false,
   currentUser = null,
@@ -73,6 +74,7 @@ export function AdminPanel({
   initiallyAuthed: boolean;
   projectId: string;
   projectName?: string;
+  projectSlug?: string;
   editorOnly?: boolean;
   readOnly?: boolean;
   currentUser?: PublicUser | null;
@@ -377,7 +379,7 @@ export function AdminPanel({
           <button type="submit" disabled={busy}>
             {busy ? "Checking..." : "Login"}
           </button>
-          <a href="/">← Back to view</a>
+          <a href="/aarong">← Back to /aarong</a>
         </form>
       </div>
     );
@@ -394,8 +396,13 @@ export function AdminPanel({
           )}
         </div>
         <div className="cmd-head-actions">
-          {projectId === "aarong-center" && (
-            <a className="cmd-text-link" href="/" target="_blank" rel="noreferrer">
+          {projectSlug && (
+            <a
+              className="cmd-text-link"
+              href={`/${projectSlug}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               Open public view
             </a>
           )}

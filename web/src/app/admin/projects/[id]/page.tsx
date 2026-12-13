@@ -37,6 +37,7 @@ export default async function ProjectAdminPage({ params }: Props) {
       editorOnly
       projectId={project.id}
       projectName={project.name}
+      projectSlug={project.slug}
       readOnly={!access.canEdit}
       currentUser={publicUser(user)}
     />

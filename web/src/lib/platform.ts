@@ -22,6 +22,17 @@ export { dashboardKpis, projectSummary } from "./dashboard";
 const REDIS_KEY = "platform:meta";
 const FILE_PATH = path.join(process.cwd(), "data", "platform.json");
 export const AARONG_PROJECT_ID = "aarong-center";
+export const AARONG_PROJECT_SLUG = "aarong";
+
+const RESERVED_SLUGS = new Set([
+  "admin",
+  "api",
+  "login",
+  "logout",
+  "favicon.ico",
+  "robots.txt",
+  "sitemap.xml",
+]);
 
 function hasRedis() {
   return Boolean(
@@ -97,6 +108,7 @@ function seedAarongProject(): Project {
   return {
     id: AARONG_PROJECT_ID,
     name: "Aarong Center",
+    slug: AARONG_PROJECT_SLUG,
     client: "Aarong Center PROJECT",
     submittedBy: "Genesis Engineering Ltd.",
     projectStartDate: "2026-12-07",
@@ -105,6 +117,39 @@ function seedAarongProject(): Project {
     createdAt: stamp,
     updatedAt: stamp,
   };
+}
+
+/** URL-safe slug from a name (lowercase, hyphens). */
+export function slugify(input: string): string {
+  const base = input
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  return base || "project";
+}
+
+export function isReservedSlug(slug: string): boolean {
+  return RESERVED_SLUGS.has(slug.trim().toLowerCase());
+}
+
+function uniqueSlug(
+  desired: string,
+  projects: Project[],
+  excludeId?: string
+): string {
+  let base = slugify(desired);
+  if (isReservedSlug(base)) base = `p-${base}`;
+  const taken = new Set(
+    projects
+      .filter((p) => p.id !== excludeId && p.slug)
+      .map((p) => p.slug.toLowerCase())
+  );
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
 }
 
 /** Ensures platform meta exists. Never mutates aarong:workplan content. */
@@ -126,6 +171,25 @@ export async function ensurePlatform(): Promise<PlatformState> {
     next.projects.unshift(seedAarongProject());
     changed = true;
   }
+
+  // Backfill missing slugs for older platform:meta records
+  const filled: Project[] = [];
+  for (const project of next.projects) {
+    if (project.slug?.trim()) {
+      filled.push(project);
+      continue;
+    }
+    changed = true;
+    const preferred =
+      project.id === AARONG_PROJECT_ID
+        ? AARONG_PROJECT_SLUG
+        : project.name || project.id;
+    filled.push({
+      ...project,
+      slug: uniqueSlug(preferred, filled, project.id),
+    });
+  }
+  next.projects = filled;
 
   if (changed) await savePlatform(next);
   return next;
@@ -298,17 +362,45 @@ export async function getProject(id: string): Promise<Project | null> {
   return platform.projects.find((p) => p.id === id) || null;
 }
 
+export async function getProjectBySlug(slug: string): Promise<Project | null> {
+  const key = slug.trim().toLowerCase();
+  if (!key || isReservedSlug(key)) return null;
+  const platform = await ensurePlatform();
+  return (
+    platform.projects.find(
+      (p) => p.status === "active" && p.slug?.toLowerCase() === key
+    ) || null
+  );
+}
+
 export async function createProject(input: {
   name: string;
   client: string;
+  slug?: string;
   submittedBy?: string;
   projectStartDate?: string;
 }): Promise<Project> {
   const platform = await ensurePlatform();
   const stamp = nowISO();
+  let slug: string;
+  if (input.slug?.trim()) {
+    const wanted = slugify(input.slug);
+    if (isReservedSlug(wanted)) {
+      throw new Error("This URL slug is reserved");
+    }
+    if (
+      platform.projects.some((p) => p.slug?.toLowerCase() === wanted)
+    ) {
+      throw new Error("This URL slug is already in use");
+    }
+    slug = wanted;
+  } else {
+    slug = uniqueSlug(input.name.trim(), platform.projects);
+  }
   const project: Project = {
     id: randomUUID(),
     name: input.name.trim(),
+    slug,
     client: input.client.trim() || input.name.trim(),
     submittedBy: input.submittedBy?.trim() || "Genesis Engineering Ltd.",
     projectStartDate: input.projectStartDate || stamp.slice(0, 10),

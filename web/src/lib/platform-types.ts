@@ -17,6 +17,8 @@ export type User = {
 export type Project = {
   id: string;
   name: string;
+  /** Public URL path: /{slug} — no login required */
+  slug: string;
   client: string;
   submittedBy: string;
   projectStartDate: string;

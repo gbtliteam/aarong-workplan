@@ -32,6 +32,7 @@ export function ProjectsPage({
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [client, setClient] = useState("");
+  const [slug, setSlug] = useState("");
   const [startDate, setStartDate] = useState("");
   const [filter, setFilter] = useState<ProjectFilter>("all");
 
@@ -77,6 +78,7 @@ export function ProjectsPage({
       body: JSON.stringify({
         name,
         client: client || name,
+        slug: slug || undefined,
         projectStartDate: startDate || undefined,
       }),
     });
@@ -90,8 +92,9 @@ export function ProjectsPage({
     setShowCreate(false);
     setName("");
     setClient("");
+    setSlug("");
     setStartDate("");
-    setMessage(`Project “${project.name}” created`);
+    setMessage(`Project “${project.name}” created — public /${project.slug}`);
     await refreshProjects();
   }
 
@@ -144,6 +147,14 @@ export function ProjectsPage({
               />
             </label>
             <label>
+              Public URL slug
+              <input
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="auto from name (e.g. brac-hq)"
+              />
+            </label>
+            <label>
               Start date
               <input
                 type="date"
@@ -190,6 +201,7 @@ export function ProjectsPage({
             <thead>
               <tr>
                 <th>Project</th>
+                <th>Public URL</th>
                 <th>Client</th>
                 <th>Progress</th>
                 <th>Active</th>
@@ -209,6 +221,19 @@ export function ProjectsPage({
                         <span className="cmd-tag">Live</span>
                       )}
                     </a>
+                  </td>
+                  <td>
+                    {project.slug ? (
+                      <a
+                        href={`/${project.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        /{project.slug}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td>{project.client}</td>
                   <td>
@@ -232,7 +257,7 @@ export function ProjectsPage({
               ))}
               {filteredProjects.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="empty">
+                  <td colSpan={9} className="empty">
                     No projects in this filter.
                   </td>
                 </tr>

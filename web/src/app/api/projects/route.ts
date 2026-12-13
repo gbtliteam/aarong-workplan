@@ -39,6 +39,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     name?: string;
     client?: string;
+    slug?: string;
     submittedBy?: string;
     projectStartDate?: string;
   } | null;
@@ -47,12 +48,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Project name required" }, { status: 400 });
   }
 
-  const project = await createProject({
-    name: body.name,
-    client: body.client || body.name,
-    submittedBy: body.submittedBy,
-    projectStartDate: body.projectStartDate,
-  });
-
-  return NextResponse.json(project, { status: 201 });
+  try {
+    const project = await createProject({
+      name: body.name,
+      client: body.client || body.name,
+      slug: body.slug,
+      submittedBy: body.submittedBy,
+      projectStartDate: body.projectStartDate,
+    });
+    return NextResponse.json(project, { status: 201 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Create failed";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
 }

@@ -1,9 +1,6 @@
-import { connection } from "next/server";
-import { WorkplanView } from "@/components/WorkplanView";
-import { getWorkplan } from "@/lib/store";
+import { notFound } from "next/navigation";
 
-export default async function HomePage() {
-  await connection();
-  const workplan = await getWorkplan();
-  return <WorkplanView workplan={workplan} />;
+/** Root URL intentionally has no project — use /{slug}. */
+export default function HomePage() {
+  notFound();
 }
