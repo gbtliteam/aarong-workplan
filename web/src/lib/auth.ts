@@ -4,6 +4,7 @@ import {
   ensurePlatform,
   findUserByEmail,
   findUserById,
+  getMembership,
   publicUser,
 } from "./platform";
 import { verifyPasswordHash } from "./password";
@@ -80,7 +81,9 @@ export async function clearSession() {
   jar.delete(COOKIE_NAME);
 }
 
-function parseSessionToken(token: string): { userId: string; issuedAt: number } | null {
+function parseSessionToken(
+  token: string
+): { userId: string; issuedAt: number } | null {
   const parts = token.split(".");
   if (parts.length === 3) {
     const [userId, issuedAt, signature] = parts;
@@ -134,14 +137,57 @@ export async function requireUser() {
   return user;
 }
 
-export function canManageProjects(user: User) {
-  return user.role === "super_admin" || user.role === "project_admin";
+export function canManageUsers(user: User) {
+  return user.role === "super_admin";
 }
 
-export function canEditProject(user: User) {
+export function canManageProjects(user: User) {
+  return user.role === "super_admin";
+}
+
+export async function canAccessProject(user: User, projectId: string) {
+  if (user.role === "super_admin") return true;
+  return Boolean(await getMembership(user.id, projectId));
+}
+
+export async function canEditProject(user: User, projectId: string) {
+  if (user.role === "super_admin") return true;
+  const membership = await getMembership(user.id, projectId);
+  if (!membership) return false;
   return (
-    user.role === "super_admin" ||
-    user.role === "project_admin" ||
-    user.role === "editor"
+    membership.role === "project_admin" || membership.role === "editor"
   );
+}
+
+export async function canManageProjectMembers(user: User, projectId: string) {
+  if (user.role === "super_admin") return true;
+  const membership = await getMembership(user.id, projectId);
+  return membership?.role === "project_admin";
+}
+
+export async function getProjectAccess(user: User, projectId: string) {
+  if (user.role === "super_admin") {
+    return {
+      access: true,
+      canEdit: true,
+      canManageMembers: true,
+      role: "super_admin" as const,
+    };
+  }
+  const membership = await getMembership(user.id, projectId);
+  if (!membership) {
+    return {
+      access: false,
+      canEdit: false,
+      canManageMembers: false,
+      role: null,
+    };
+  }
+  return {
+    access: true,
+    canEdit:
+      membership.role === "project_admin" || membership.role === "editor",
+    canManageMembers: membership.role === "project_admin",
+    role: membership.role,
+  };
 }

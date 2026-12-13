@@ -1,22 +1,19 @@
 import { NextResponse } from "next/server";
-import {
-  canManageProjects,
-  getSessionUser,
-  isAdminAuthenticated,
-} from "@/lib/auth";
+import { canManageProjects, getSessionUser } from "@/lib/auth";
 import { dashboardKpis, projectSummary } from "@/lib/dashboard";
 import {
   createProject,
   getProjectWorkplan,
-  listProjects,
+  listProjectsForUser,
 } from "@/lib/platform";
 
 export async function GET() {
-  if (!(await isAdminAuthenticated())) {
+  const user = await getSessionUser();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const projects = await listProjects();
+  const projects = await listProjectsForUser(user);
   const items = await Promise.all(
     projects.map(async (project) => {
       const workplan = await getProjectWorkplan(project);

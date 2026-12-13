@@ -40,8 +40,9 @@ export function AdminDashboard({
   const [startDate, setStartDate] = useState("");
   const [filter, setFilter] = useState<ProjectFilter>("all");
 
-  const canCreate = useMemo(
-    () => user?.role === "super_admin" || user?.role === "project_admin",
+  const canCreate = useMemo(() => user?.role === "super_admin", [user]);
+  const canManageUsers = useMemo(
+    () => user?.role === "super_admin",
     [user]
   );
 
@@ -213,6 +214,7 @@ export function AdminDashboard({
           <a href="/" target="_blank" rel="noreferrer">
             Public Aarong view
           </a>
+          {canManageUsers && <a href="/admin/users">Users & access</a>}
           {canCreate && (
             <button type="button" onClick={() => setShowCreate((v) => !v)}>
               {showCreate ? "Close" : "New project"}

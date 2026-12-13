@@ -12,11 +12,11 @@ type Ctx = { params: Promise<{ id: string; taskId: string }> };
 
 export async function PUT(request: Request, context: Ctx) {
   const user = await getSessionUser();
-  if (!user || !canEditProject(user)) {
+  const { id, taskId } = await context.params;
+  if (!user || !(await canEditProject(user, id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id, taskId } = await context.params;
   const numericId = Number(taskId);
   if (!Number.isFinite(numericId)) {
     return NextResponse.json({ error: "Invalid id" }, { status: 400 });
@@ -63,11 +63,11 @@ export async function PUT(request: Request, context: Ctx) {
 
 export async function DELETE(_request: Request, context: Ctx) {
   const user = await getSessionUser();
-  if (!user || !canEditProject(user)) {
+  const { id, taskId } = await context.params;
+  if (!user || !(await canEditProject(user, id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id, taskId } = await context.params;
   const numericId = Number(taskId);
   if (!Number.isFinite(numericId)) {
     return NextResponse.json({ error: "Invalid id" }, { status: 400 });

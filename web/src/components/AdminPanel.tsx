@@ -64,12 +64,14 @@ export function AdminPanel({
   projectId,
   projectName,
   editorOnly = false,
+  readOnly = false,
 }: {
   initialWorkplan: Workplan;
   initiallyAuthed: boolean;
   projectId: string;
   projectName?: string;
   editorOnly?: boolean;
+  readOnly?: boolean;
 }) {
   const [authed, setAuthed] = useState(initiallyAuthed || editorOnly);
   const [email, setEmail] = useState("");
@@ -263,6 +265,7 @@ export function AdminPanel({
 
   async function saveTask(e: FormEvent) {
     e.preventDefault();
+    if (readOnly) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -311,6 +314,7 @@ export function AdminPanel({
   }
 
   async function removeTask(id: number) {
+    if (readOnly) return;
     if (!confirm(`Delete task #${id}?`)) return;
     setBusy(true);
     setError("");
@@ -381,6 +385,9 @@ export function AdminPanel({
         <div>
           <p className="eyebrow">Project workplan</p>
           <h1>{projectName || "Workplan editor"}</h1>
+          {readOnly && (
+            <p className="hint">View only — you do not have edit access.</p>
+          )}
         </div>
         <div className="admin-actions">
           <a href="/admin">← Dashboard</a>
@@ -401,6 +408,7 @@ export function AdminPanel({
         </p>
       )}
 
+      {!readOnly && (
       <section className="editor-card">
         <h2>{editingId == null ? "Add task" : `Edit task #${editingId}`}</h2>
         <form className="task-form" onSubmit={saveTask}>
@@ -725,6 +733,7 @@ export function AdminPanel({
           </div>
         </form>
       </section>
+      )}
 
       <section className="editor-card">
         <div className="admin-task-list-head">
@@ -810,27 +819,31 @@ export function AdminPanel({
                     ) : null}
                   </td>
                   <td className="row-actions">
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => {
-                        setEditingId(task.id);
-                        setForm(taskToForm(task));
-                        setNewRemaining("");
-                        setEditingRemainingIndex(null);
-                        setEditingRemainingText("");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={() => removeTask(task.id)}
-                    >
-                      Delete
-                    </button>
+                    {!readOnly && (
+                      <>
+                        <button
+                          type="button"
+                          className="ghost"
+                          onClick={() => {
+                            setEditingId(task.id);
+                            setForm(taskToForm(task));
+                            setNewRemaining("");
+                            setEditingRemainingIndex(null);
+                            setEditingRemainingText("");
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => removeTask(task.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

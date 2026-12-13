@@ -7,11 +7,15 @@ import { hashPassword } from "./password";
 import { getWorkplan, saveWorkplan } from "./store";
 import type { Workplan } from "./types";
 import type {
+  PlatformRole,
   PlatformState,
   Project,
+  ProjectMember,
   PublicUser,
   User,
 } from "./platform-types";
+
+export type MemberRole = ProjectMember["role"];
 
 export { dashboardKpis, projectSummary } from "./dashboard";
 
@@ -130,6 +134,163 @@ export async function ensurePlatform(): Promise<PlatformState> {
 export async function listProjects(): Promise<Project[]> {
   const platform = await ensurePlatform();
   return platform.projects.filter((p) => p.status === "active");
+}
+
+export async function listProjectsForUser(user: User): Promise<Project[]> {
+  const projects = await listProjects();
+  if (user.role === "super_admin") return projects;
+  const platform = await ensurePlatform();
+  const allowed = new Set(
+    platform.members
+      .filter((m) => m.userId === user.id)
+      .map((m) => m.projectId)
+  );
+  return projects.filter((p) => allowed.has(p.id));
+}
+
+export async function getMembership(
+  userId: string,
+  projectId: string
+): Promise<ProjectMember | null> {
+  const platform = await ensurePlatform();
+  return (
+    platform.members.find(
+      (m) => m.userId === userId && m.projectId === projectId
+    ) || null
+  );
+}
+
+export async function listMembers(projectId: string) {
+  const platform = await ensurePlatform();
+  const rows = platform.members.filter((m) => m.projectId === projectId);
+  return rows.map((m) => {
+    const user = platform.users.find((u) => u.id === m.userId);
+    return {
+      ...m,
+      user: user ? toPublicUser(user) : null,
+    };
+  });
+}
+
+export async function listUsers(): Promise<PublicUser[]> {
+  const platform = await ensurePlatform();
+  return platform.users.map(toPublicUser);
+}
+
+export async function createUser(input: {
+  name: string;
+  email: string;
+  password: string;
+  role?: Exclude<PlatformRole, "super_admin">;
+}): Promise<PublicUser> {
+  const platform = await ensurePlatform();
+  const email = input.email.trim().toLowerCase();
+  if (!email || !input.password || !input.name.trim()) {
+    throw new Error("Name, email and password are required");
+  }
+  if (platform.users.some((u) => u.email === email)) {
+    throw new Error("Email already exists");
+  }
+
+  const user: User = {
+    id: randomUUID(),
+    name: input.name.trim(),
+    email,
+    passwordHash: hashPassword(input.password),
+    role: input.role || "viewer",
+    active: true,
+    createdAt: nowISO(),
+  };
+  platform.users.push(user);
+  await savePlatform(platform);
+  return toPublicUser(user);
+}
+
+export async function updateUser(
+  id: string,
+  input: {
+    name?: string;
+    role?: Exclude<PlatformRole, "super_admin">;
+    active?: boolean;
+    password?: string;
+  }
+): Promise<PublicUser> {
+  const platform = await ensurePlatform();
+  const index = platform.users.findIndex((u) => u.id === id);
+  if (index < 0) throw new Error("User not found");
+  const current = platform.users[index];
+  if (current.role === "super_admin") {
+    // Allow rename/password only for super admin accounts
+    platform.users[index] = {
+      ...current,
+      name: input.name?.trim() || current.name,
+      passwordHash: input.password
+        ? hashPassword(input.password)
+        : current.passwordHash,
+    };
+  } else {
+    platform.users[index] = {
+      ...current,
+      name: input.name?.trim() || current.name,
+      role: input.role || current.role,
+      active: typeof input.active === "boolean" ? input.active : current.active,
+      passwordHash: input.password
+        ? hashPassword(input.password)
+        : current.passwordHash,
+    };
+  }
+  await savePlatform(platform);
+  return toPublicUser(platform.users[index]);
+}
+
+export async function setProjectMember(input: {
+  userId: string;
+  projectId: string;
+  role: MemberRole;
+}): Promise<ProjectMember> {
+  const platform = await ensurePlatform();
+  const user = platform.users.find((u) => u.id === input.userId);
+  const project = platform.projects.find((p) => p.id === input.projectId);
+  if (!user || !user.active) throw new Error("User not found");
+  if (!project) throw new Error("Project not found");
+  if (user.role === "super_admin") {
+    throw new Error("Super admin already has full access");
+  }
+
+  const existing = platform.members.findIndex(
+    (m) => m.userId === input.userId && m.projectId === input.projectId
+  );
+  const member: ProjectMember = {
+    userId: input.userId,
+    projectId: input.projectId,
+    role: input.role,
+  };
+  if (existing >= 0) platform.members[existing] = member;
+  else platform.members.push(member);
+  await savePlatform(platform);
+  return member;
+}
+
+export async function removeProjectMember(userId: string, projectId: string) {
+  const platform = await ensurePlatform();
+  const next = platform.members.filter(
+    (m) => !(m.userId === userId && m.projectId === projectId)
+  );
+  if (next.length === platform.members.length) {
+    throw new Error("Membership not found");
+  }
+  platform.members = next;
+  await savePlatform(platform);
+}
+
+export async function listMembershipsForUser(userId: string) {
+  const platform = await ensurePlatform();
+  return platform.members
+    .filter((m) => m.userId === userId)
+    .map((m) => {
+      const project = platform.projects.find((p) => p.id === m.projectId);
+      return { ...m, project: project || null };
+    });
 }
 
 export async function getProject(id: string): Promise<Project | null> {

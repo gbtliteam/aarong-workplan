@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { canEditProject, getSessionUser, isAdminAuthenticated } from "@/lib/auth";
+import {
+  canAccessProject,
+  canEditProject,
+  getSessionUser,
+} from "@/lib/auth";
 import {
   getProject,
   getProjectWorkplan,
@@ -10,11 +14,12 @@ import type { Workplan } from "@/lib/types";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: Ctx) {
-  if (!(await isAdminAuthenticated())) {
+  const user = await getSessionUser();
+  const { id } = await context.params;
+  if (!user || !(await canAccessProject(user, id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await context.params;
   const project = await getProject(id);
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
@@ -26,11 +31,11 @@ export async function GET(_request: Request, context: Ctx) {
 
 export async function PUT(request: Request, context: Ctx) {
   const user = await getSessionUser();
-  if (!user || !canEditProject(user)) {
+  const { id } = await context.params;
+  if (!user || !(await canEditProject(user, id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await context.params;
   const project = await getProject(id);
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });

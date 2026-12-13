@@ -879,6 +879,27 @@ button,
   font-size: 0.8rem;
 }
 
+.access-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.access-list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.access-list .danger {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.75rem;
+}
+
 .project-grid {
   display: grid;
   gap: 1rem;

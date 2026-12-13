@@ -12,11 +12,11 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: Ctx) {
   const user = await getSessionUser();
-  if (!user || !canEditProject(user)) {
+  const { id } = await context.params;
+  if (!user || !(await canEditProject(user, id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await context.params;
   const project = await getProject(id);
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
