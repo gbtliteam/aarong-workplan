@@ -201,7 +201,7 @@ export function ProjectsPage({
             <thead>
               <tr>
                 <th>Project</th>
-                <th>Public URL</th>
+                <th>View</th>
                 <th>Client</th>
                 <th>Progress</th>
                 <th>Active</th>
@@ -225,11 +225,13 @@ export function ProjectsPage({
                   <td>
                     {project.slug ? (
                       <a
+                        className="cmd-view-link"
                         href={`/${project.slug}`}
                         target="_blank"
                         rel="noreferrer"
+                        title={`Open /${project.slug}`}
                       >
-                        /{project.slug}
+                        View
                       </a>
                     ) : (
                       "—"

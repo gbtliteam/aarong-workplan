@@ -1045,6 +1045,24 @@ button,
   padding: 0.12rem 0.45rem;
 }
 
+.cmd-view-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent) !important;
+  background: rgba(0, 174, 239, 0.1);
+  border: 1px solid rgba(0, 174, 239, 0.28);
+  border-radius: 8px;
+  padding: 0.28rem 0.7rem;
+  text-decoration: none !important;
+}
+
+.cmd-view-link:hover {
+  background: rgba(0, 174, 239, 0.18);
+}
+
 .cmd-progress {
   display: grid;
   grid-template-columns: 90px auto;
