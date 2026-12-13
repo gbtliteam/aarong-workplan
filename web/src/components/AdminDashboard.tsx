@@ -10,10 +10,10 @@ type ProjectCard = Project & { summary: ProjectSummary };
 type ProjectFilter = "all" | "paused" | "overdue" | "active" | "low";
 
 const FILTERS: { id: ProjectFilter; label: string }[] = [
-  { id: "all", label: "All projects" },
+  { id: "all", label: "All" },
   { id: "active", label: "In progress" },
-  { id: "paused", label: "Has paused" },
-  { id: "overdue", label: "Has overdue" },
+  { id: "paused", label: "Paused" },
+  { id: "overdue", label: "Overdue" },
   { id: "low", label: "Below 50%" },
 ];
 
@@ -72,16 +72,50 @@ export function AdminDashboard({
       });
   }, [projects, filter]);
 
-  const recentUpdates = useMemo(() => {
-    return projects
-      .filter((p) => p.summary.lastUpdated)
-      .slice()
-      .sort((a, b) => {
-        const aTime = new Date(a.summary.lastUpdated || 0).getTime();
-        const bTime = new Date(b.summary.lastUpdated || 0).getTime();
-        return bTime - aTime;
-      })
-      .slice(0, 5);
+  const attentionItems = useMemo(() => {
+    const items: {
+      id: string;
+      href: string;
+      title: string;
+      meta: string;
+      tone: "paused" | "overdue" | "low";
+    }[] = [];
+
+    for (const project of projects) {
+      if (project.summary.paused > 0) {
+        items.push({
+          id: `${project.id}-paused`,
+          href: `/admin/projects/${project.id}`,
+          title: `${project.summary.paused} paused task${project.summary.paused > 1 ? "s" : ""}`,
+          meta: project.name,
+          tone: "paused",
+        });
+      }
+      if (project.summary.overdue > 0) {
+        items.push({
+          id: `${project.id}-overdue`,
+          href: `/admin/projects/${project.id}`,
+          title: `${project.summary.overdue} overdue task${project.summary.overdue > 1 ? "s" : ""}`,
+          meta: project.name,
+          tone: "overdue",
+        });
+      }
+      if (
+        project.summary.total > 0 &&
+        project.summary.overall < 50 &&
+        project.summary.running > 0
+      ) {
+        items.push({
+          id: `${project.id}-low`,
+          href: `/admin/projects/${project.id}`,
+          title: `Progress below 50% (${project.summary.overall}%)`,
+          meta: project.name,
+          tone: "low",
+        });
+      }
+    }
+
+    return items.slice(0, 6);
   }, [projects]);
 
   async function refreshProjects() {
@@ -200,23 +234,38 @@ export function AdminDashboard({
   }
 
   return (
-    <div className="admin-shell admin-dashboard">
-      <header className="admin-header">
+    <div className="ops-board">
+      <header className="ops-board-head">
         <div>
-          <p className="eyebrow">Admin dashboard</p>
-          <h1>Operations overview</h1>
+          <p className="eyebrow">Genesis Engineering</p>
+          <div className="ops-title-row">
+            <h1>Site operations board</h1>
+            {kpis.paused > 0 && (
+              <span className="ops-live-badge">
+                {kpis.paused} paused
+              </span>
+            )}
+          </div>
           <p className="hint">
             Signed in as {user?.name || "Admin"}
             {user?.role ? ` · ${user.role.replace("_", " ")}` : ""}
           </p>
         </div>
-        <div className="admin-actions">
-          <a href="/" target="_blank" rel="noreferrer">
-            Public Aarong view
+        <div className="ops-actions">
+          <a className="ops-link" href="/" target="_blank" rel="noreferrer">
+            Public view
           </a>
-          {canManageUsers && <a href="/admin/users">Users & access</a>}
+          {canManageUsers && (
+            <a className="ops-link" href="/admin/users">
+              Users & access
+            </a>
+          )}
           {canCreate && (
-            <button type="button" onClick={() => setShowCreate((v) => !v)}>
+            <button
+              type="button"
+              className="ops-primary"
+              onClick={() => setShowCreate((v) => !v)}
+            >
               {showCreate ? "Close" : "New project"}
             </button>
           )}
@@ -232,65 +281,112 @@ export function AdminDashboard({
         </p>
       )}
 
-      <section className="kpi-grid" aria-label="Dashboard KPIs">
-        <article className="kpi-card">
-          <span>Projects</span>
+      <section className="ops-chip-strip" aria-label="Site KPIs">
+        <article className="ops-chip">
+          <em>Projects</em>
           <strong>{kpis.projects}</strong>
         </article>
-        <article className="kpi-card accent">
-          <span>Overall progress</span>
+        <article className="ops-chip">
+          <em>Overall</em>
           <strong>{kpis.overall}%</strong>
-          <div className="kpi-bar" aria-hidden>
-            <span style={{ width: `${kpis.overall}%` }} />
-          </div>
         </article>
-        <article className="kpi-card">
-          <span>In progress</span>
+        <article className="ops-chip">
+          <em>Active</em>
           <strong>{kpis.inProgress}</strong>
-          <em>{kpis.running} running tasks</em>
         </article>
-        <article className="kpi-card warn">
-          <span>Paused</span>
+        <article className="ops-chip warn">
+          <em>Paused</em>
           <strong>{kpis.paused}</strong>
         </article>
-        <article className="kpi-card danger">
-          <span>Overdue</span>
+        <article className="ops-chip danger">
+          <em>Overdue</em>
           <strong>{kpis.overdue}</strong>
         </article>
-        <article className="kpi-card ok">
-          <span>Completed</span>
+        <article className="ops-chip ok">
+          <em>Done</em>
           <strong>
             {kpis.done}/{kpis.tasks}
           </strong>
         </article>
       </section>
 
-      <div className="dashboard-split">
-        <section className="editor-card recent-card">
-          <h2>Recent updates</h2>
-          {recentUpdates.length === 0 ? (
-            <p className="empty">No recent activity yet.</p>
-          ) : (
-            <ul className="recent-list">
-              {recentUpdates.map((project) => (
-                <li key={project.id}>
-                  <a href={`/admin/projects/${project.id}`}>
+      <div className="ops-board-split">
+        <section className="ops-tile">
+          <div className="ops-tile-head">
+            <h2>Projects</h2>
+            <div className="ops-filters" role="tablist" aria-label="Filters">
+              {FILTERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === item.id}
+                  className={filter === item.id ? "is-active" : ""}
+                  onClick={() => setFilter(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ul className="ops-project-list">
+            {filteredProjects.map((project) => (
+              <li key={project.id}>
+                <a href={`/admin/projects/${project.id}`}>
+                  <div>
                     <strong>{project.name}</strong>
                     <span>
-                      {project.summary.overall}% ·{" "}
-                      {formatDateTime(project.summary.lastUpdated)}
+                      {project.client}
+                      {project.legacyWorkplan ? " · Live public" : ""}
                     </span>
+                  </div>
+                  <div className="ops-project-right">
+                    <div className="ops-mini-bar" aria-hidden>
+                      <span style={{ width: `${project.summary.overall}%` }} />
+                    </div>
+                    <em>{project.summary.overall}%</em>
+                  </div>
+                </a>
+                <div className="ops-project-meta">
+                  <span>Active {project.summary.inProgress}</span>
+                  <span>Paused {project.summary.paused}</span>
+                  <span>Overdue {project.summary.overdue}</span>
+                  <span>
+                    Done {project.summary.done}/{project.summary.total}
+                  </span>
+                  <span>Updated {formatDateTime(project.summary.lastUpdated)}</span>
+                </div>
+              </li>
+            ))}
+            {filteredProjects.length === 0 && (
+              <li className="ops-empty">No projects in this filter.</li>
+            )}
+          </ul>
+        </section>
+
+        <section className="ops-tile ops-attention">
+          <div className="ops-tile-head">
+            <h2>Needs attention</h2>
+          </div>
+          {attentionItems.length === 0 ? (
+            <p className="ops-empty">All clear — no paused or overdue alerts.</p>
+          ) : (
+            <ul className="ops-alert-list">
+              {attentionItems.map((item) => (
+                <li key={item.id} data-tone={item.tone}>
+                  <a href={item.href}>
+                    <strong>{item.title}</strong>
+                    <span>{item.meta}</span>
                   </a>
                 </li>
               ))}
             </ul>
           )}
-        </section>
 
-        {showCreate && canCreate && (
-          <section className="editor-card">
-            <h2>Create project</h2>
-            <form className="task-form" onSubmit={createProject}>
+          {showCreate && canCreate && (
+            <form className="ops-create" onSubmit={createProject}>
+              <h3>Create project</h3>
               <label>
                 Project name
                 <input
@@ -316,92 +412,13 @@ export function AdminDashboard({
                   onChange={(e) => setStartDate(e.target.value)}
                 />
               </label>
-              <div className="form-actions">
-                <button type="submit" disabled={busy}>
-                  {busy ? "Creating..." : "Create project"}
-                </button>
-              </div>
-            </form>
-          </section>
-        )}
-      </div>
-
-      <section className="editor-card projects-panel">
-        <div className="admin-task-list-head">
-          <h2>
-            Projects ({filteredProjects.length}
-            {filter !== "all" ? ` / ${projects.length}` : ""})
-          </h2>
-          <div
-            className="filter-bar admin-filter-bar"
-            role="tablist"
-            aria-label="Project filters"
-          >
-            {FILTERS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={filter === item.id}
-                className={`filter-btn${filter === item.id ? " is-active" : ""}`}
-                onClick={() => setFilter(item.id)}
-              >
-                {item.label}
+              <button type="submit" disabled={busy}>
+                {busy ? "Creating..." : "Create project"}
               </button>
-            ))}
-          </div>
-        </div>
-
-        <section className="project-grid">
-          {filteredProjects.map((project) => (
-            <a
-              key={project.id}
-              className="project-card"
-              href={`/admin/projects/${project.id}`}
-            >
-              <div className="project-card-top">
-                <p className="eyebrow">
-                  {project.legacyWorkplan ? "Live public project" : "Project"}
-                </p>
-                <strong>{project.name}</strong>
-                <span>{project.client}</span>
-              </div>
-              <div className="project-progress">
-                <div className="project-progress-bar" aria-hidden>
-                  <span style={{ width: `${project.summary.overall}%` }} />
-                </div>
-                <em>{project.summary.overall}%</em>
-              </div>
-              <div className="project-card-stats">
-                <div>
-                  <em>{project.summary.inProgress}</em>
-                  <span>Active</span>
-                </div>
-                <div>
-                  <em>{project.summary.paused}</em>
-                  <span>Paused</span>
-                </div>
-                <div>
-                  <em>{project.summary.overdue}</em>
-                  <span>Overdue</span>
-                </div>
-                <div>
-                  <em>
-                    {project.summary.done}/{project.summary.total}
-                  </em>
-                  <span>Done</span>
-                </div>
-              </div>
-              <p className="project-updated">
-                Updated {formatDateTime(project.summary.lastUpdated)}
-              </p>
-            </a>
-          ))}
-          {filteredProjects.length === 0 && (
-            <p className="empty">No projects in this filter.</p>
+            </form>
           )}
         </section>
-      </section>
+      </div>
     </div>
   );
 }
