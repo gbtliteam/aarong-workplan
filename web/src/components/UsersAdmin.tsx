@@ -44,10 +44,40 @@ export function UsersAdmin({
   const [assignRole, setAssignRole] =
     useState<ProjectMember["role"]>("editor");
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editRole, setEditRole] =
+    useState<ProjectMember["role"]>("editor");
+  const [editPassword, setEditPassword] = useState("");
+  const [editActive, setEditActive] = useState(true);
+
   const assignableUsers = useMemo(
     () => users.filter((u) => u.role !== "super_admin" && u.active),
     [users]
   );
+
+  const editingUser = useMemo(
+    () => users.find((u) => u.id === editingId) || null,
+    [users, editingId]
+  );
+
+  function startEdit(user: UserRow) {
+    setEditingId(user.id);
+    setEditName(user.name);
+    setEditRole(
+      user.role === "super_admin" ? "editor" : (user.role as ProjectMember["role"])
+    );
+    setEditPassword("");
+    setEditActive(user.active);
+    setError("");
+    setMessage("");
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditName("");
+    setEditPassword("");
+  }
 
   async function refresh() {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -95,6 +125,54 @@ export function UsersAdmin({
       return;
     }
     setMessage(user.active ? "User deactivated" : "User activated");
+    await refresh();
+  }
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editingUser) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    const body: {
+      name: string;
+      role?: ProjectMember["role"];
+      active?: boolean;
+      password?: string;
+    } = {
+      name: editName.trim(),
+    };
+
+    if (editingUser.role !== "super_admin") {
+      body.role = editRole;
+      if (editingUser.id !== currentUserId) {
+        body.active = editActive;
+      }
+    }
+
+    if (editPassword.trim()) {
+      if (editPassword.trim().length < 6) {
+        setBusy(false);
+        setError("Password must be at least 6 characters");
+        return;
+      }
+      body.password = editPassword.trim();
+    }
+
+    const res = await fetch(`/api/users/${editingUser.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not update user");
+      return;
+    }
+    setMessage(`Updated “${editName.trim()}”`);
+    cancelEdit();
     await refresh();
   }
 
@@ -266,6 +344,82 @@ export function UsersAdmin({
         </section>
       </div>
 
+      {editingUser && (
+        <section className="editor-card">
+          <h2>Edit user</h2>
+          <p className="hint">
+            {editingUser.email}
+            {editingUser.role === "super_admin"
+              ? " · Super admin (name / password only)"
+              : ""}
+          </p>
+          <form className="task-form" onSubmit={saveEdit}>
+            <label>
+              Name
+              <input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                required
+              />
+            </label>
+            {editingUser.role !== "super_admin" && (
+              <label>
+                Role
+                <select
+                  value={editRole}
+                  onChange={(e) =>
+                    setEditRole(e.target.value as ProjectMember["role"])
+                  }
+                >
+                  {MEMBER_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {r.replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {editingUser.role !== "super_admin" &&
+              editingUser.id !== currentUserId && (
+                <label>
+                  Status
+                  <select
+                    value={editActive ? "active" : "off"}
+                    onChange={(e) =>
+                      setEditActive(e.target.value === "active")
+                    }
+                  >
+                    <option value="active">Active</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
+              )}
+            <label>
+              New password (optional)
+              <input
+                type="text"
+                value={editPassword}
+                onChange={(e) => setEditPassword(e.target.value)}
+                placeholder="Leave blank to keep current"
+              />
+            </label>
+            <div className="form-actions">
+              <button type="submit" disabled={busy}>
+                {busy ? "Saving..." : "Save changes"}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={cancelEdit}
+                disabled={busy}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
       <section className="editor-card">
         <h2>All users ({users.length})</h2>
         <div className="table-wrap">
@@ -315,6 +469,14 @@ export function UsersAdmin({
                   </td>
                   <td>{user.active ? "Active" : "Off"}</td>
                   <td className="row-actions">
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => startEdit(user)}
+                      disabled={busy}
+                    >
+                      Edit
+                    </button>
                     {user.role !== "super_admin" &&
                       user.id !== currentUserId && (
                         <button
