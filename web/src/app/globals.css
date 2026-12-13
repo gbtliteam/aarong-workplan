@@ -144,6 +144,24 @@ h2 {
   white-space: nowrap;
 }
 
+.last-updated-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: right;
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 174, 239, 0.45);
+  text-underline-offset: 0.2em;
+}
+
+.last-updated-btn:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
 .footer-logo {
   width: 132px;
   height: auto;

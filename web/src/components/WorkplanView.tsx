@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { TaskDetailsModal } from "@/components/TaskDetailsModal";
 import { TaskRow } from "@/components/TaskRow";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 import {
@@ -11,8 +12,8 @@ import {
   statusOf,
   type TaskFilter,
 } from "@/lib/filters";
-import { latestWorkItemAt } from "@/lib/task";
-import type { Workplan } from "@/lib/types";
+import { latestUpdatedTask, latestWorkItemAt } from "@/lib/task";
+import type { Task, Workplan } from "@/lib/types";
 
 const FILTERS: { id: TaskFilter; label: string }[] = [
   { id: "all", label: "All Tasks" },
@@ -24,6 +25,7 @@ const FILTERS: { id: TaskFilter; label: string }[] = [
 export function WorkplanView({ workplan }: { workplan: Workplan }) {
   const today = todayISO();
   const [filter, setFilter] = useState<TaskFilter>("all");
+  const [detailsTask, setDetailsTask] = useState<Task | null>(null);
 
   const filteredTasks = useMemo(
     () => filterTasks(workplan.tasks, filter, today),
@@ -52,6 +54,10 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
   }, [filteredTasks, filter]);
 
   const lastUpdated = latestWorkItemAt(workplan.tasks);
+  const lastTask = useMemo(
+    () => latestUpdatedTask(workplan.tasks),
+    [workplan.tasks]
+  );
   const doneCount = workplan.tasks.filter((t) => t.percentDone >= 100).length;
   const runningCount = filterTasks(workplan.tasks, "running", today).length;
   const pausedCount = workplan.tasks.filter(isPaused).length;
@@ -84,9 +90,20 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
         <p className="eyebrow">Submitted by {workplan.submittedBy}</p>
         <div className="title-row">
           <h1>{workplan.title}</h1>
-          <p className="last-updated-text">
-            Last Updated: {formatDateTime(lastUpdated)}
-          </p>
+          {lastTask && lastUpdated ? (
+            <button
+              type="button"
+              className="last-updated-text last-updated-btn"
+              onClick={() => setDetailsTask(lastTask)}
+              title={`Show last updated row: ${lastTask.location}`}
+            >
+              Last Updated: {formatDateTime(lastUpdated)}
+            </button>
+          ) : (
+            <p className="last-updated-text">
+              Last Updated: {formatDateTime(lastUpdated)}
+            </p>
+          )}
         </div>
         <p className="client">{workplan.client}</p>
         <div className="meta-row">
@@ -197,6 +214,13 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
         </div>
         <span>Today: {formatDate(today)}</span>
       </footer>
+
+      {detailsTask && (
+        <TaskDetailsModal
+          task={detailsTask}
+          onClose={() => setDetailsTask(null)}
+        />
+      )}
     </div>
   );
 }

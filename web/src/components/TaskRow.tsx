@@ -2,29 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { TaskDetailsModal } from "@/components/TaskDetailsModal";
+import { formatDate } from "@/lib/dates";
 import type { RunBadge } from "@/lib/filters";
-import type { Task, WorkItem } from "@/lib/types";
-
-function WorkItemRow({
-  item,
-  kind,
-}: {
-  item: WorkItem;
-  kind: "ok" | "pending";
-}) {
-  return (
-    <li>
-      <span className={`work-icon ${kind}`} aria-hidden>
-        {kind === "ok" ? "✓" : "○"}
-      </span>
-      <div className="work-item-body">
-        <span className="work-item-text">{item.text}</span>
-        <span className="work-item-time">{formatDateTime(item.at)}</span>
-      </div>
-    </li>
-  );
-}
+import type { Task } from "@/lib/types";
 
 export function TaskRow({
   task,
@@ -42,27 +23,9 @@ export function TaskRow({
   );
   const pauseBadgeRef = useRef<HTMLElement>(null);
 
-  const doneCount = task.workDone?.length || 0;
-  const remainingCount = task.workRemaining?.length || 0;
-  const totalCount = doneCount + remainingCount;
-  const ring = Math.min(100, Math.max(0, task.percentDone));
-
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   useEffect(() => {
     if (!tipPos) return;
@@ -83,9 +46,7 @@ export function TaskRow({
 
   const pauseTooltip = [
     task.pauseReason ? `Why: ${task.pauseReason}` : "Temporarily paused",
-    task.resumeAt
-      ? `Resume from: ${formatDate(task.resumeAt)}`
-      : null,
+    task.resumeAt ? `Resume from: ${formatDate(task.resumeAt)}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -194,157 +155,9 @@ export function TaskRow({
           document.body
         )}
 
-      {mounted &&
-        open &&
-        createPortal(
-          <div
-            className="modal-backdrop"
-            onClick={() => setOpen(false)}
-            role="presentation"
-          >
-            <div
-              className="modal-card"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`task-detail-${task.id}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="modal-head">
-                <div>
-                  <p className="eyebrow">Work process</p>
-                  <h3 id={`task-detail-${task.id}`}>{task.location}</h3>
-                  <p className="modal-sub">{task.description}</p>
-                </div>
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => setOpen(false)}
-                >
-                  Close
-                </button>
-              </div>
-
-              {task.paused && (
-                <div className="pause-note" role="status">
-                  <div className="pause-note-head">
-                    <em className="status-badge paused">Paused</em>
-                    <strong>Work temporarily stopped</strong>
-                  </div>
-                  <div className="pause-note-grid">
-                    <div>
-                      <span>Why</span>
-                      <p>{task.pauseReason || "Temporarily stopped"}</p>
-                    </div>
-                    <div>
-                      <span>Resume from</span>
-                      <p>
-                        {task.resumeAt
-                          ? formatDate(task.resumeAt)
-                          : "Not set"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="modal-hero">
-                <div
-                  className="progress-ring"
-                  style={{
-                    background: `conic-gradient(#00aeef ${ring * 3.6}deg, #e5edf5 0deg)`,
-                  }}
-                  aria-hidden
-                >
-                  <div className="progress-ring-inner">
-                    <strong>{task.percentDone}%</strong>
-                    <span>complete</span>
-                  </div>
-                </div>
-
-                <div className="modal-stats">
-                  <div className="stat-chip">
-                    <span className="stat-label">Completed</span>
-                    <strong>{doneCount}</strong>
-                  </div>
-                  <div className="stat-chip warn">
-                    <span className="stat-label">Remaining</span>
-                    <strong>{remainingCount}</strong>
-                  </div>
-                  <div className="stat-chip">
-                    <span className="stat-label">Total steps</span>
-                    <strong>{totalCount || "—"}</strong>
-                  </div>
-                  <div className="stat-chip">
-                    <span className="stat-label">Engineer</span>
-                    <strong>{task.engineer || "—"}</strong>
-                  </div>
-                </div>
-              </div>
-
-              <div className="modal-schedule">
-                <div>
-                  <span>Start</span>
-                  <strong>{formatDate(task.start)}</strong>
-                </div>
-                <div>
-                  <span>End</span>
-                  <strong>{formatDate(task.end)}</strong>
-                </div>
-                <div>
-                  <span>Days</span>
-                  <strong>{task.days || "—"}</strong>
-                </div>
-                <div>
-                  <span>Manpower</span>
-                  <strong>{task.manpower || "—"}</strong>
-                </div>
-              </div>
-
-              <div className="modal-columns">
-                <section className="work-panel done">
-                  <div className="work-panel-head">
-                    <h4>Completed</h4>
-                    <em>{doneCount}</em>
-                  </div>
-                  {doneCount > 0 ? (
-                    <ul className="work-list">
-                      {task.workDone!.map((item, index) => (
-                        <WorkItemRow
-                          key={`${item.text}-${index}`}
-                          item={item}
-                          kind="ok"
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="empty">No completed items yet.</p>
-                  )}
-                </section>
-
-                <section className="work-panel todo">
-                  <div className="work-panel-head">
-                    <h4>Remaining</h4>
-                    <em>{remainingCount}</em>
-                  </div>
-                  {remainingCount > 0 ? (
-                    <ul className="work-list">
-                      {task.workRemaining!.map((item, index) => (
-                        <WorkItemRow
-                          key={`${item.text}-${index}`}
-                          item={item}
-                          kind="pending"
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="empty">Nothing remaining.</p>
-                  )}
-                </section>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      {open && (
+        <TaskDetailsModal task={task} onClose={() => setOpen(false)} />
+      )}
     </>
   );
 }

@@ -38,22 +38,45 @@ export function normalizeWorkItems(
   });
 }
 
-export function latestWorkItemAt(tasks: Task[]) {
-  let latest: string | null = null;
-  for (const task of tasks) {
-    const stamps = [
-      ...(task.workDone || []).map((item) => item.at),
-      ...(task.workRemaining || []).map((item) => item.at),
-      task.workUpdatedAt,
-    ].filter(Boolean) as string[];
+function taskLatestStamp(task: Task): string | null {
+  const stamps = [
+    ...(task.workDone || []).map((item) => item.at),
+    ...(task.workRemaining || []).map((item) => item.at),
+    task.workUpdatedAt,
+  ].filter(Boolean) as string[];
 
-    for (const stamp of stamps) {
-      if (!latest || new Date(stamp) > new Date(latest)) {
-        latest = stamp;
-      }
+  let latest: string | null = null;
+  for (const stamp of stamps) {
+    if (!latest || new Date(stamp) > new Date(latest)) {
+      latest = stamp;
     }
   }
   return latest;
+}
+
+export function latestWorkItemAt(tasks: Task[]) {
+  let latest: string | null = null;
+  for (const task of tasks) {
+    const stamp = taskLatestStamp(task);
+    if (stamp && (!latest || new Date(stamp) > new Date(latest))) {
+      latest = stamp;
+    }
+  }
+  return latest;
+}
+
+/** Task row that produced the latest work update stamp. */
+export function latestUpdatedTask(tasks: Task[]): Task | null {
+  let best: Task | null = null;
+  let bestAt: string | null = null;
+  for (const task of tasks) {
+    const stamp = taskLatestStamp(task);
+    if (stamp && (!bestAt || new Date(stamp) > new Date(bestAt))) {
+      best = task;
+      bestAt = stamp;
+    }
+  }
+  return best;
 }
 
 export function normalizeTask(
