@@ -490,6 +490,14 @@ tr[data-status="done"] {
   color: var(--ink);
 }
 
+.user-edit-modal {
+  width: min(480px, 100%);
+}
+
+.user-edit-modal .task-form {
+  margin-top: 1rem;
+}
+
 .modal-sub {
   margin: 0.25rem 0 0;
   color: var(--muted);

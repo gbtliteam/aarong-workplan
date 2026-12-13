@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CommandShell } from "@/components/CommandShell";
 import type { Project, ProjectMember, PublicUser } from "@/lib/platform-types";
 
@@ -60,6 +61,19 @@ export function UsersAdmin({
     () => users.find((u) => u.id === editingId) || null,
     [users, editingId]
   );
+
+  useEffect(() => {
+    if (!editingUser) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") cancelEdit();
+    }
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [editingUser]);
 
   function startEdit(user: UserRow) {
     setEditingId(user.id);
@@ -344,82 +358,6 @@ export function UsersAdmin({
         </section>
       </div>
 
-      {editingUser && (
-        <section className="editor-card">
-          <h2>Edit user</h2>
-          <p className="hint">
-            {editingUser.email}
-            {editingUser.role === "super_admin"
-              ? " · Super admin (name / password only)"
-              : ""}
-          </p>
-          <form className="task-form" onSubmit={saveEdit}>
-            <label>
-              Name
-              <input
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                required
-              />
-            </label>
-            {editingUser.role !== "super_admin" && (
-              <label>
-                Role
-                <select
-                  value={editRole}
-                  onChange={(e) =>
-                    setEditRole(e.target.value as ProjectMember["role"])
-                  }
-                >
-                  {MEMBER_ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {r.replace("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {editingUser.role !== "super_admin" &&
-              editingUser.id !== currentUserId && (
-                <label>
-                  Status
-                  <select
-                    value={editActive ? "active" : "off"}
-                    onChange={(e) =>
-                      setEditActive(e.target.value === "active")
-                    }
-                  >
-                    <option value="active">Active</option>
-                    <option value="off">Off</option>
-                  </select>
-                </label>
-              )}
-            <label>
-              New password (optional)
-              <input
-                type="text"
-                value={editPassword}
-                onChange={(e) => setEditPassword(e.target.value)}
-                placeholder="Leave blank to keep current"
-              />
-            </label>
-            <div className="form-actions">
-              <button type="submit" disabled={busy}>
-                {busy ? "Saving..." : "Save changes"}
-              </button>
-              <button
-                type="button"
-                className="ghost"
-                onClick={cancelEdit}
-                disabled={busy}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
       <section className="editor-card">
         <h2>All users ({users.length})</h2>
         <div className="table-wrap">
@@ -495,6 +433,114 @@ export function UsersAdmin({
           </table>
         </div>
       </section>
+
+      {editingUser &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={cancelEdit}
+            role="presentation"
+          >
+            <div
+              className="modal-card user-edit-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="edit-user-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">Users</p>
+                  <h3 id="edit-user-title">Edit user</h3>
+                  <p className="modal-sub">
+                    {editingUser.email}
+                    {editingUser.role === "super_admin"
+                      ? " · Super admin (name / password only)"
+                      : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={cancelEdit}
+                  disabled={busy}
+                >
+                  Close
+                </button>
+              </div>
+
+              {error && <p className="error banner">{error}</p>}
+
+              <form className="task-form" onSubmit={saveEdit}>
+                <label>
+                  Name
+                  <input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                </label>
+                {editingUser.role !== "super_admin" && (
+                  <label>
+                    Role
+                    <select
+                      value={editRole}
+                      onChange={(e) =>
+                        setEditRole(e.target.value as ProjectMember["role"])
+                      }
+                    >
+                      {MEMBER_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r.replace("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {editingUser.role !== "super_admin" &&
+                  editingUser.id !== currentUserId && (
+                    <label>
+                      Status
+                      <select
+                        value={editActive ? "active" : "off"}
+                        onChange={(e) =>
+                          setEditActive(e.target.value === "active")
+                        }
+                      >
+                        <option value="active">Active</option>
+                        <option value="off">Off</option>
+                      </select>
+                    </label>
+                  )}
+                <label>
+                  New password (optional)
+                  <input
+                    type="text"
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    placeholder="Leave blank to keep current"
+                  />
+                </label>
+                <div className="form-actions">
+                  <button type="submit" disabled={busy}>
+                    {busy ? "Saving..." : "Save changes"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={cancelEdit}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </CommandShell>
   );
 }
