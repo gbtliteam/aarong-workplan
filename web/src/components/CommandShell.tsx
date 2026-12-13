@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { PublicUser } from "@/lib/platform-types";
 
 export type AdminNavKey = "overview" | "projects" | "users";
@@ -19,27 +19,16 @@ export function CommandShell({
 }: {
   user?: PublicUser | null;
   canManageUsers?: boolean;
-  /** Force which sidebar item stays selected */
   activeNav?: AdminNavKey;
   children: ReactNode;
 }) {
   const pathname = usePathname() || "";
-  const [hash, setHash] = useState("");
-
-  useEffect(() => {
-    const syncHash = () => setHash(window.location.hash || "");
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
-  }, [pathname]);
 
   const inferred: AdminNavKey = pathname.startsWith("/admin/users")
     ? "users"
     : pathname.startsWith("/admin/projects")
       ? "projects"
-      : hash === "#projects"
-        ? "projects"
-        : "overview";
+      : "overview";
 
   const current = activeNav || inferred;
 
@@ -70,7 +59,7 @@ export function CommandShell({
           </Link>
           <Link
             className={navClass(current === "projects")}
-            href="/admin#projects"
+            href="/admin/projects"
             aria-current={current === "projects" ? "page" : undefined}
           >
             Projects
