@@ -73,14 +73,6 @@ export function CommandShell({
               Users & access
             </Link>
           )}
-          <a
-            className="cmd-nav-item"
-            href="/aarong"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Public /aarong
-          </a>
         </nav>
         <div className="cmd-side-foot">
           <p>
