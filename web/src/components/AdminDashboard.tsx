@@ -11,10 +11,10 @@ type ProjectFilter = "all" | "paused" | "overdue" | "active" | "low";
 
 const FILTERS: { id: ProjectFilter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "active", label: "In progress" },
+  { id: "active", label: "Active" },
   { id: "paused", label: "Paused" },
   { id: "overdue", label: "Overdue" },
-  { id: "low", label: "Below 50%" },
+  { id: "low", label: "< 50%" },
 ];
 
 export function AdminDashboard({
@@ -71,52 +71,6 @@ export function AdminDashboard({
         return bTime - aTime;
       });
   }, [projects, filter]);
-
-  const attentionItems = useMemo(() => {
-    const items: {
-      id: string;
-      href: string;
-      title: string;
-      meta: string;
-      tone: "paused" | "overdue" | "low";
-    }[] = [];
-
-    for (const project of projects) {
-      if (project.summary.paused > 0) {
-        items.push({
-          id: `${project.id}-paused`,
-          href: `/admin/projects/${project.id}`,
-          title: `${project.summary.paused} paused task${project.summary.paused > 1 ? "s" : ""}`,
-          meta: project.name,
-          tone: "paused",
-        });
-      }
-      if (project.summary.overdue > 0) {
-        items.push({
-          id: `${project.id}-overdue`,
-          href: `/admin/projects/${project.id}`,
-          title: `${project.summary.overdue} overdue task${project.summary.overdue > 1 ? "s" : ""}`,
-          meta: project.name,
-          tone: "overdue",
-        });
-      }
-      if (
-        project.summary.total > 0 &&
-        project.summary.overall < 50 &&
-        project.summary.running > 0
-      ) {
-        items.push({
-          id: `${project.id}-low`,
-          href: `/admin/projects/${project.id}`,
-          title: `Progress below 50% (${project.summary.overall}%)`,
-          meta: project.name,
-          tone: "low",
-        });
-      }
-    }
-
-    return items.slice(0, 6);
-  }, [projects]);
 
   async function refreshProjects() {
     const res = await fetch("/api/projects", { cache: "no-store" });
@@ -234,159 +188,95 @@ export function AdminDashboard({
   }
 
   return (
-    <div className="ops-board">
-      <header className="ops-board-head">
-        <div>
-          <p className="eyebrow">Genesis Engineering</p>
-          <div className="ops-title-row">
-            <h1>Site operations board</h1>
-            {kpis.paused > 0 && (
-              <span className="ops-live-badge">
-                {kpis.paused} paused
-              </span>
-            )}
-          </div>
-          <p className="hint">
-            Signed in as {user?.name || "Admin"}
-            {user?.role ? ` · ${user.role.replace("_", " ")}` : ""}
-          </p>
+    <div className="cmd-shell">
+      <aside className="cmd-sidebar" aria-label="Admin navigation">
+        <div className="cmd-brand">
+          <img
+            src="/genesis-logo.png"
+            alt="Genesis Engineering Ltd."
+            width={140}
+            height={42}
+          />
+          <strong>Workplan</strong>
         </div>
-        <div className="ops-actions">
-          <a className="ops-link" href="/" target="_blank" rel="noreferrer">
+        <nav className="cmd-nav">
+          <a className="is-active" href="/admin">
+            Overview
+          </a>
+          <a href="/admin">Projects</a>
+          {canManageUsers && <a href="/admin/users">Users & access</a>}
+          <a href="/" target="_blank" rel="noreferrer">
             Public view
           </a>
-          {canManageUsers && (
-            <a className="ops-link" href="/admin/users">
-              Users & access
-            </a>
-          )}
-          {canCreate && (
-            <button
-              type="button"
-              className="ops-primary"
-              onClick={() => setShowCreate((v) => !v)}
-            >
-              {showCreate ? "Close" : "New project"}
-            </button>
-          )}
+        </nav>
+        <div className="cmd-side-foot">
+          <p>
+            {user?.name || "Admin"}
+            <span>{user?.role?.replace("_", " ") || "user"}</span>
+          </p>
           <button type="button" className="ghost" onClick={logout}>
             Logout
           </button>
         </div>
-      </header>
+      </aside>
 
-      {(message || error) && (
-        <p className={error ? "error banner" : "ok banner"}>
-          {error || message}
-        </p>
-      )}
-
-      <section className="ops-chip-strip" aria-label="Site KPIs">
-        <article className="ops-chip">
-          <em>Projects</em>
-          <strong>{kpis.projects}</strong>
-        </article>
-        <article className="ops-chip">
-          <em>Overall</em>
-          <strong>{kpis.overall}%</strong>
-        </article>
-        <article className="ops-chip">
-          <em>Active</em>
-          <strong>{kpis.inProgress}</strong>
-        </article>
-        <article className="ops-chip warn">
-          <em>Paused</em>
-          <strong>{kpis.paused}</strong>
-        </article>
-        <article className="ops-chip danger">
-          <em>Overdue</em>
-          <strong>{kpis.overdue}</strong>
-        </article>
-        <article className="ops-chip ok">
-          <em>Done</em>
-          <strong>
-            {kpis.done}/{kpis.tasks}
-          </strong>
-        </article>
-      </section>
-
-      <div className="ops-board-split">
-        <section className="ops-tile">
-          <div className="ops-tile-head">
-            <h2>Projects</h2>
-            <div className="ops-filters" role="tablist" aria-label="Filters">
-              {FILTERS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === item.id}
-                  className={filter === item.id ? "is-active" : ""}
-                  onClick={() => setFilter(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+      <main className="cmd-main">
+        <header className="cmd-head">
+          <div>
+            <p className="eyebrow">Operations</p>
+            <h1>Command center</h1>
           </div>
-
-          <ul className="ops-project-list">
-            {filteredProjects.map((project) => (
-              <li key={project.id}>
-                <a href={`/admin/projects/${project.id}`}>
-                  <div>
-                    <strong>{project.name}</strong>
-                    <span>
-                      {project.client}
-                      {project.legacyWorkplan ? " · Live public" : ""}
-                    </span>
-                  </div>
-                  <div className="ops-project-right">
-                    <div className="ops-mini-bar" aria-hidden>
-                      <span style={{ width: `${project.summary.overall}%` }} />
-                    </div>
-                    <em>{project.summary.overall}%</em>
-                  </div>
-                </a>
-                <div className="ops-project-meta">
-                  <span>Active {project.summary.inProgress}</span>
-                  <span>Paused {project.summary.paused}</span>
-                  <span>Overdue {project.summary.overdue}</span>
-                  <span>
-                    Done {project.summary.done}/{project.summary.total}
-                  </span>
-                  <span>Updated {formatDateTime(project.summary.lastUpdated)}</span>
-                </div>
-              </li>
-            ))}
-            {filteredProjects.length === 0 && (
-              <li className="ops-empty">No projects in this filter.</li>
+          <div className="cmd-head-actions">
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setShowCreate((v) => !v)}
+              >
+                {showCreate ? "Close" : "New project"}
+              </button>
             )}
-          </ul>
+          </div>
+        </header>
+
+        {(message || error) && (
+          <p className={error ? "error banner" : "ok banner"}>
+            {error || message}
+          </p>
+        )}
+
+        <section className="cmd-kpis" aria-label="KPI summary">
+          <article className="cmd-kpi">
+            <em>Overall</em>
+            <strong>{kpis.overall}%</strong>
+          </article>
+          <article className="cmd-kpi">
+            <em>Active</em>
+            <strong>{kpis.inProgress}</strong>
+          </article>
+          <article className="cmd-kpi warn">
+            <em>Paused</em>
+            <strong>{kpis.paused}</strong>
+          </article>
+          <article className="cmd-kpi danger">
+            <em>Overdue</em>
+            <strong>{kpis.overdue}</strong>
+          </article>
+          <article className="cmd-kpi">
+            <em>Projects</em>
+            <strong>{kpis.projects}</strong>
+          </article>
+          <article className="cmd-kpi ok">
+            <em>Done</em>
+            <strong>
+              {kpis.done}/{kpis.tasks}
+            </strong>
+          </article>
         </section>
 
-        <section className="ops-tile ops-attention">
-          <div className="ops-tile-head">
-            <h2>Needs attention</h2>
-          </div>
-          {attentionItems.length === 0 ? (
-            <p className="ops-empty">All clear — no paused or overdue alerts.</p>
-          ) : (
-            <ul className="ops-alert-list">
-              {attentionItems.map((item) => (
-                <li key={item.id} data-tone={item.tone}>
-                  <a href={item.href}>
-                    <strong>{item.title}</strong>
-                    <span>{item.meta}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {showCreate && canCreate && (
-            <form className="ops-create" onSubmit={createProject}>
-              <h3>Create project</h3>
+        {showCreate && canCreate && (
+          <section className="cmd-create editor-card">
+            <h2>Create project</h2>
+            <form className="task-form" onSubmit={createProject}>
               <label>
                 Project name
                 <input
@@ -412,13 +302,97 @@ export function AdminDashboard({
                   onChange={(e) => setStartDate(e.target.value)}
                 />
               </label>
-              <button type="submit" disabled={busy}>
-                {busy ? "Creating..." : "Create project"}
-              </button>
+              <div className="form-actions">
+                <button type="submit" disabled={busy}>
+                  {busy ? "Creating..." : "Create project"}
+                </button>
+              </div>
             </form>
-          )}
+          </section>
+        )}
+
+        <section className="cmd-panel">
+          <div className="cmd-panel-head">
+            <h2>
+              Projects
+              <em>
+                {filteredProjects.length}
+                {filter !== "all" ? ` / ${projects.length}` : ""}
+              </em>
+            </h2>
+            <div className="cmd-filters" role="tablist" aria-label="Filters">
+              {FILTERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === item.id}
+                  className={filter === item.id ? "is-active" : ""}
+                  onClick={() => setFilter(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="cmd-table-wrap">
+            <table className="cmd-table">
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Client</th>
+                  <th>Progress</th>
+                  <th>Active</th>
+                  <th>Paused</th>
+                  <th>Overdue</th>
+                  <th>Done</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProjects.map((project) => (
+                  <tr key={project.id}>
+                    <td>
+                      <a href={`/admin/projects/${project.id}`}>
+                        <strong>{project.name}</strong>
+                        {project.legacyWorkplan && (
+                          <span className="cmd-tag">Live</span>
+                        )}
+                      </a>
+                    </td>
+                    <td>{project.client}</td>
+                    <td>
+                      <div className="cmd-progress">
+                        <div className="cmd-bar" aria-hidden>
+                          <span
+                            style={{ width: `${project.summary.overall}%` }}
+                          />
+                        </div>
+                        <em>{project.summary.overall}%</em>
+                      </div>
+                    </td>
+                    <td>{project.summary.inProgress}</td>
+                    <td>{project.summary.paused}</td>
+                    <td>{project.summary.overdue}</td>
+                    <td>
+                      {project.summary.done}/{project.summary.total}
+                    </td>
+                    <td>{formatDateTime(project.summary.lastUpdated)}</td>
+                  </tr>
+                ))}
+                {filteredProjects.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="empty">
+                      No projects in this filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
-      </div>
+      </main>
     </div>
   );
 }
