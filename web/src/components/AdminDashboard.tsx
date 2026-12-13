@@ -1,18 +1,21 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import type { Project } from "@/lib/platform-types";
-import type { PublicUser } from "@/lib/platform-types";
+import { formatDateTime } from "@/lib/dates";
+import { dashboardKpis, type ProjectSummary } from "@/lib/dashboard";
+import type { Project, PublicUser } from "@/lib/platform-types";
 
-type ProjectCard = Project & {
-  summary: {
-    total: number;
-    done: number;
-    paused: number;
-    overall: number;
-    running: number;
-  };
-};
+type ProjectCard = Project & { summary: ProjectSummary };
+
+type ProjectFilter = "all" | "paused" | "overdue" | "active" | "low";
+
+const FILTERS: { id: ProjectFilter; label: string }[] = [
+  { id: "all", label: "All projects" },
+  { id: "active", label: "In progress" },
+  { id: "paused", label: "Has paused" },
+  { id: "overdue", label: "Has overdue" },
+  { id: "low", label: "Below 50%" },
+];
 
 export function AdminDashboard({
   initiallyAuthed,
@@ -35,12 +38,50 @@ export function AdminDashboard({
   const [name, setName] = useState("");
   const [client, setClient] = useState("");
   const [startDate, setStartDate] = useState("");
+  const [filter, setFilter] = useState<ProjectFilter>("all");
 
   const canCreate = useMemo(
-    () =>
-      user?.role === "super_admin" || user?.role === "project_admin",
+    () => user?.role === "super_admin" || user?.role === "project_admin",
     [user]
   );
+
+  const kpis = useMemo(
+    () => dashboardKpis(projects.map((p) => p.summary)),
+    [projects]
+  );
+
+  const filteredProjects = useMemo(() => {
+    return projects
+      .filter((project) => {
+        if (filter === "paused") return project.summary.paused > 0;
+        if (filter === "overdue") return project.summary.overdue > 0;
+        if (filter === "active") return project.summary.inProgress > 0;
+        if (filter === "low") return project.summary.overall < 50;
+        return true;
+      })
+      .slice()
+      .sort((a, b) => {
+        const aTime = a.summary.lastUpdated
+          ? new Date(a.summary.lastUpdated).getTime()
+          : 0;
+        const bTime = b.summary.lastUpdated
+          ? new Date(b.summary.lastUpdated).getTime()
+          : 0;
+        return bTime - aTime;
+      });
+  }, [projects, filter]);
+
+  const recentUpdates = useMemo(() => {
+    return projects
+      .filter((p) => p.summary.lastUpdated)
+      .slice()
+      .sort((a, b) => {
+        const aTime = new Date(a.summary.lastUpdated || 0).getTime();
+        const bTime = new Date(b.summary.lastUpdated || 0).getTime();
+        return bTime - aTime;
+      })
+      .slice(0, 5);
+  }, [projects]);
 
   async function refreshProjects() {
     const res = await fetch("/api/projects", { cache: "no-store" });
@@ -158,11 +199,11 @@ export function AdminDashboard({
   }
 
   return (
-    <div className="admin-shell">
+    <div className="admin-shell admin-dashboard">
       <header className="admin-header">
         <div>
           <p className="eyebrow">Admin dashboard</p>
-          <h1>Projects</h1>
+          <h1>Operations overview</h1>
           <p className="hint">
             Signed in as {user?.name || "Admin"}
             {user?.role ? ` · ${user.role.replace("_", " ")}` : ""}
@@ -189,83 +230,175 @@ export function AdminDashboard({
         </p>
       )}
 
-      {showCreate && canCreate && (
-        <section className="editor-card">
-          <h2>Create project</h2>
-          <form className="task-form" onSubmit={createProject}>
-            <label>
-              Project name
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                placeholder="e.g. BRAC HQ Security"
-              />
-            </label>
-            <label>
-              Client
-              <input
-                value={client}
-                onChange={(e) => setClient(e.target.value)}
-                placeholder="Client name"
-              />
-            </label>
-            <label>
-              Start date
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </label>
-            <div className="form-actions">
-              <button type="submit" disabled={busy}>
-                {busy ? "Creating..." : "Create project"}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
+      <section className="kpi-grid" aria-label="Dashboard KPIs">
+        <article className="kpi-card">
+          <span>Projects</span>
+          <strong>{kpis.projects}</strong>
+        </article>
+        <article className="kpi-card accent">
+          <span>Overall progress</span>
+          <strong>{kpis.overall}%</strong>
+          <div className="kpi-bar" aria-hidden>
+            <span style={{ width: `${kpis.overall}%` }} />
+          </div>
+        </article>
+        <article className="kpi-card">
+          <span>In progress</span>
+          <strong>{kpis.inProgress}</strong>
+          <em>{kpis.running} running tasks</em>
+        </article>
+        <article className="kpi-card warn">
+          <span>Paused</span>
+          <strong>{kpis.paused}</strong>
+        </article>
+        <article className="kpi-card danger">
+          <span>Overdue</span>
+          <strong>{kpis.overdue}</strong>
+        </article>
+        <article className="kpi-card ok">
+          <span>Completed</span>
+          <strong>
+            {kpis.done}/{kpis.tasks}
+          </strong>
+        </article>
+      </section>
 
-      <section className="project-grid">
-        {projects.map((project) => (
-          <a
-            key={project.id}
-            className="project-card"
-            href={`/admin/projects/${project.id}`}
-          >
-            <div className="project-card-top">
-              <p className="eyebrow">
-                {project.legacyWorkplan ? "Live public project" : "Project"}
-              </p>
-              <strong>{project.name}</strong>
-              <span>{project.client}</span>
-            </div>
-            <div className="project-card-stats">
-              <div>
-                <em>{project.summary.overall}%</em>
-                <span>Overall</span>
+      <div className="dashboard-split">
+        <section className="editor-card recent-card">
+          <h2>Recent updates</h2>
+          {recentUpdates.length === 0 ? (
+            <p className="empty">No recent activity yet.</p>
+          ) : (
+            <ul className="recent-list">
+              {recentUpdates.map((project) => (
+                <li key={project.id}>
+                  <a href={`/admin/projects/${project.id}`}>
+                    <strong>{project.name}</strong>
+                    <span>
+                      {project.summary.overall}% ·{" "}
+                      {formatDateTime(project.summary.lastUpdated)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {showCreate && canCreate && (
+          <section className="editor-card">
+            <h2>Create project</h2>
+            <form className="task-form" onSubmit={createProject}>
+              <label>
+                Project name
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  placeholder="e.g. BRAC HQ Security"
+                />
+              </label>
+              <label>
+                Client
+                <input
+                  value={client}
+                  onChange={(e) => setClient(e.target.value)}
+                  placeholder="Client name"
+                />
+              </label>
+              <label>
+                Start date
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </label>
+              <div className="form-actions">
+                <button type="submit" disabled={busy}>
+                  {busy ? "Creating..." : "Create project"}
+                </button>
               </div>
-              <div>
-                <em>{project.summary.running}</em>
-                <span>Running</span>
-              </div>
-              <div>
-                <em>{project.summary.paused}</em>
-                <span>Paused</span>
-              </div>
-              <div>
-                <em>
-                  {project.summary.done}/{project.summary.total}
-                </em>
-                <span>Done</span>
-              </div>
-            </div>
-          </a>
-        ))}
-        {projects.length === 0 && (
-          <p className="empty">No projects yet. Create one to start.</p>
+            </form>
+          </section>
         )}
+      </div>
+
+      <section className="editor-card projects-panel">
+        <div className="admin-task-list-head">
+          <h2>
+            Projects ({filteredProjects.length}
+            {filter !== "all" ? ` / ${projects.length}` : ""})
+          </h2>
+          <div
+            className="filter-bar admin-filter-bar"
+            role="tablist"
+            aria-label="Project filters"
+          >
+            {FILTERS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={filter === item.id}
+                className={`filter-btn${filter === item.id ? " is-active" : ""}`}
+                onClick={() => setFilter(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <section className="project-grid">
+          {filteredProjects.map((project) => (
+            <a
+              key={project.id}
+              className="project-card"
+              href={`/admin/projects/${project.id}`}
+            >
+              <div className="project-card-top">
+                <p className="eyebrow">
+                  {project.legacyWorkplan ? "Live public project" : "Project"}
+                </p>
+                <strong>{project.name}</strong>
+                <span>{project.client}</span>
+              </div>
+              <div className="project-progress">
+                <div className="project-progress-bar" aria-hidden>
+                  <span style={{ width: `${project.summary.overall}%` }} />
+                </div>
+                <em>{project.summary.overall}%</em>
+              </div>
+              <div className="project-card-stats">
+                <div>
+                  <em>{project.summary.inProgress}</em>
+                  <span>Active</span>
+                </div>
+                <div>
+                  <em>{project.summary.paused}</em>
+                  <span>Paused</span>
+                </div>
+                <div>
+                  <em>{project.summary.overdue}</em>
+                  <span>Overdue</span>
+                </div>
+                <div>
+                  <em>
+                    {project.summary.done}/{project.summary.total}
+                  </em>
+                  <span>Done</span>
+                </div>
+              </div>
+              <p className="project-updated">
+                Updated {formatDateTime(project.summary.lastUpdated)}
+              </p>
+            </a>
+          ))}
+          {filteredProjects.length === 0 && (
+            <p className="empty">No projects in this filter.</p>
+          )}
+        </section>
       </section>
     </div>
   );

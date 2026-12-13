@@ -4,11 +4,11 @@ import {
   getSessionUser,
   isAdminAuthenticated,
 } from "@/lib/auth";
+import { dashboardKpis, projectSummary } from "@/lib/dashboard";
 import {
   createProject,
   getProjectWorkplan,
   listProjects,
-  projectSummary,
 } from "@/lib/platform";
 
 export async function GET() {
@@ -27,7 +27,10 @@ export async function GET() {
     })
   );
 
-  return NextResponse.json({ projects: items });
+  return NextResponse.json({
+    projects: items,
+    kpis: dashboardKpis(items.map((p) => p.summary)),
+  });
 }
 
 export async function POST(request: Request) {

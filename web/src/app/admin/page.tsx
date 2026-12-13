@@ -1,10 +1,10 @@
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { getSessionPublicUser, isAdminAuthenticated } from "@/lib/auth";
+import { projectSummary } from "@/lib/dashboard";
 import {
   ensurePlatform,
   getProjectWorkplan,
   listProjects,
-  projectSummary,
 } from "@/lib/platform";
 
 export default async function AdminPage() {

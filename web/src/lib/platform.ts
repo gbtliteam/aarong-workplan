@@ -13,6 +13,8 @@ import type {
   User,
 } from "./platform-types";
 
+export { dashboardKpis, projectSummary } from "./dashboard";
+
 const REDIS_KEY = "platform:meta";
 const FILE_PATH = path.join(process.cwd(), "data", "platform.json");
 export const AARONG_PROJECT_ID = "aarong-center";
@@ -237,19 +239,4 @@ export async function findUserById(id: string): Promise<User | null> {
 
 export function publicUser(user: User): PublicUser {
   return toPublicUser(user);
-}
-
-export function projectSummary(project: Project, workplan: Workplan) {
-  const total = workplan.tasks.length;
-  const done = workplan.tasks.filter((t) => t.percentDone >= 100).length;
-  const paused = workplan.tasks.filter(
-    (t) => t.paused && t.percentDone < 100
-  ).length;
-  const overall =
-    total === 0
-      ? 0
-      : Math.round(
-          workplan.tasks.reduce((sum, t) => sum + t.percentDone, 0) / total
-        );
-  return { total, done, paused, overall, running: total - done };
 }
