@@ -91,7 +91,6 @@ export function AdminDashboard({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@genesis.local"
               autoFocus
             />
           </label>
