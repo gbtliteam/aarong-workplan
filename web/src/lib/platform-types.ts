@@ -1,0 +1,42 @@
+export type PlatformRole =
+  | "super_admin"
+  | "project_admin"
+  | "editor"
+  | "viewer";
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: PlatformRole;
+  active: boolean;
+  createdAt: string;
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  client: string;
+  submittedBy: string;
+  projectStartDate: string;
+  status: "active" | "archived";
+  /** Uses existing aarong:workplan store — public view data stays as-is */
+  legacyWorkplan: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectMember = {
+  userId: string;
+  projectId: string;
+  role: Exclude<PlatformRole, "super_admin">;
+};
+
+export type PlatformState = {
+  users: User[];
+  projects: Project[];
+  members: ProjectMember[];
+};
+
+export type PublicUser = Omit<User, "passwordHash">;

@@ -1,14 +1,34 @@
-import { AdminPanel } from "@/components/AdminPanel";
-import { isAdminAuthenticated } from "@/lib/auth";
-import { getWorkplan } from "@/lib/store";
+import { AdminDashboard } from "@/components/AdminDashboard";
+import { getSessionPublicUser, isAdminAuthenticated } from "@/lib/auth";
+import {
+  ensurePlatform,
+  getProjectWorkplan,
+  listProjects,
+  projectSummary,
+} from "@/lib/platform";
 
 export default async function AdminPage() {
-  const [workplan, authed] = await Promise.all([
-    getWorkplan(),
-    isAdminAuthenticated(),
-  ]);
+  await ensurePlatform();
+  const authed = await isAdminAuthenticated();
+  const user = authed ? await getSessionPublicUser() : null;
+
+  const projects = authed
+    ? await Promise.all(
+        (await listProjects()).map(async (project) => {
+          const workplan = await getProjectWorkplan(project);
+          return {
+            ...project,
+            summary: projectSummary(project, workplan),
+          };
+        })
+      )
+    : [];
 
   return (
-    <AdminPanel initialWorkplan={workplan} initiallyAuthed={authed} />
+    <AdminDashboard
+      initiallyAuthed={authed}
+      initialUser={user}
+      initialProjects={projects}
+    />
   );
 }

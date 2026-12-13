@@ -61,13 +61,22 @@ function taskToForm(task: Task): FormState {
 export function AdminPanel({
   initialWorkplan,
   initiallyAuthed,
+  projectId,
+  projectName,
+  editorOnly = false,
 }: {
   initialWorkplan: Workplan;
   initiallyAuthed: boolean;
+  projectId: string;
+  projectName?: string;
+  editorOnly?: boolean;
 }) {
-  const [authed, setAuthed] = useState(initiallyAuthed);
+  const [authed, setAuthed] = useState(initiallyAuthed || editorOnly);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [workplan, setWorkplan] = useState(initialWorkplan);
+  const workplanUrl = `/api/projects/${projectId}/workplan`;
+  const tasksUrl = `/api/projects/${projectId}/tasks`;
   const [form, setForm] = useState<FormState>(() => emptyForm(initialWorkplan));
   const [editingId, setEditingId] = useState<number | null>(null);
   const [newRemaining, setNewRemaining] = useState("");
@@ -123,7 +132,8 @@ export function AdminPanel({
   const totalWork = form.workDone.length + form.workRemaining.length;
 
   async function refresh() {
-    const res = await fetch("/api/workplan", { cache: "no-store" });
+    const res = await fetch(workplanUrl, { cache: "no-store" });
+    if (!res.ok) return;
     const data = (await res.json()) as Workplan;
     setWorkplan(data);
   }
@@ -136,11 +146,14 @@ export function AdminPanel({
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({
+        email: email.trim() || undefined,
+        password,
+      }),
     });
     setBusy(false);
     if (!res.ok) {
-      setError("Wrong password");
+      setError("Invalid login");
       return;
     }
     setAuthed(true);
@@ -151,6 +164,10 @@ export function AdminPanel({
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    if (editorOnly) {
+      window.location.href = "/admin";
+      return;
+    }
     setAuthed(false);
     setEditingId(null);
     setForm(emptyForm(workplan));
@@ -269,7 +286,7 @@ export function AdminPanel({
     };
 
     const res = await fetch(
-      editingId == null ? "/api/tasks" : `/api/tasks/${editingId}`,
+      editingId == null ? tasksUrl : `${tasksUrl}/${editingId}`,
       {
         method: editingId == null ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
@@ -297,7 +314,7 @@ export function AdminPanel({
     if (!confirm(`Delete task #${id}?`)) return;
     setBusy(true);
     setError("");
-    const res = await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+    const res = await fetch(`${tasksUrl}/${id}`, { method: "DELETE" });
     setBusy(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -326,16 +343,25 @@ export function AdminPanel({
             width={240}
             height={72}
           />
-          <p className="eyebrow">Aarong Center</p>
+          <p className="eyebrow">Workplan Platform</p>
           <h1>Admin login</h1>
-          <p className="hint">One admin user. No signup.</p>
+          <p className="hint">Use your email + password, or password only.</p>
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@genesis.local"
+              autoFocus
+            />
+          </label>
           <label>
             Password
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoFocus
               required
             />
           </label>
@@ -353,13 +379,16 @@ export function AdminPanel({
     <div className="admin-shell">
       <header className="admin-header">
         <div>
-          <p className="eyebrow">Admin</p>
-          <h1>Workplan editor</h1>
+          <p className="eyebrow">Project workplan</p>
+          <h1>{projectName || "Workplan editor"}</h1>
         </div>
         <div className="admin-actions">
-          <a href="/" target="_blank" rel="noreferrer">
-            Open view page
-          </a>
+          <a href="/admin">← Dashboard</a>
+          {projectId === "aarong-center" && (
+            <a href="/" target="_blank" rel="noreferrer">
+              Open public view
+            </a>
+          )}
           <button type="button" className="ghost" onClick={logout}>
             Logout
           </button>

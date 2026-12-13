@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/auth";
+import { getSessionPublicUser, isAdminAuthenticated } from "@/lib/auth";
+import { ensurePlatform } from "@/lib/platform";
 
 export async function GET() {
-  return NextResponse.json({ authenticated: await isAdminAuthenticated() });
+  await ensurePlatform();
+  const user = await getSessionPublicUser();
+  return NextResponse.json({
+    authenticated: await isAdminAuthenticated(),
+    user,
+  });
 }

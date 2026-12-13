@@ -729,6 +729,73 @@ button,
   align-items: flex-end;
 }
 
+.project-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.project-card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.94);
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.project-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 174, 239, 0.45);
+}
+
+.project-card-top {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.project-card-top strong {
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.project-card-top span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.project-card-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+}
+
+.project-card-stats div {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem;
+  border-radius: 12px;
+  background: rgba(0, 174, 239, 0.06);
+  text-align: center;
+}
+
+.project-card-stats em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.project-card-stats span {
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
 .admin-task-list-head {
   display: flex;
   flex-wrap: wrap;
