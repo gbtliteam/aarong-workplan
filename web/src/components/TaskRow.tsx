@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { TaskDetailsModal } from "@/components/TaskDetailsModal";
+import { TaskEditsModal } from "@/components/TaskEditsModal";
 import { formatDate } from "@/lib/dates";
 import type { RunBadge } from "@/lib/filters";
+import { taskLatestStamp } from "@/lib/task";
 import type { Task } from "@/lib/types";
 
 export function TaskRow({
@@ -17,11 +25,13 @@ export function TaskRow({
   badge?: RunBadge;
 }) {
   const [open, setOpen] = useState(false);
+  const [editsOpen, setEditsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [tipPos, setTipPos] = useState<{ top: number; left: number } | null>(
     null
   );
   const pauseBadgeRef = useRef<HTMLElement>(null);
+  const lastUpdated = taskLatestStamp(task);
 
   useEffect(() => {
     setMounted(true);
@@ -42,6 +52,12 @@ export function TaskRow({
 
   function openDetails() {
     setOpen(true);
+  }
+
+  function openEdits(e: MouseEvent | KeyboardEvent) {
+    e.stopPropagation();
+    e.preventDefault();
+    setEditsOpen(true);
   }
 
   const pauseTooltip = [
@@ -139,6 +155,23 @@ export function TaskRow({
             Show details
           </button>
         </td>
+        <td className="updated-col" data-label="Last Updated">
+          {lastUpdated ? (
+            <button
+              type="button"
+              className="updated-btn"
+              onClick={openEdits}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") openEdits(e);
+              }}
+              title="Show what was last edited"
+            >
+              {formatDate(lastUpdated)}
+            </button>
+          ) : (
+            <span className="updated-empty">—</span>
+          )}
+        </td>
       </tr>
 
       {mounted &&
@@ -157,6 +190,9 @@ export function TaskRow({
 
       {open && (
         <TaskDetailsModal task={task} onClose={() => setOpen(false)} />
+      )}
+      {editsOpen && (
+        <TaskEditsModal task={task} onClose={() => setEditsOpen(false)} />
       )}
     </>
   );

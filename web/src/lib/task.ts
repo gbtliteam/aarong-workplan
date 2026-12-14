@@ -38,7 +38,7 @@ export function normalizeWorkItems(
   });
 }
 
-function taskLatestStamp(task: Task): string | null {
+export function taskLatestStamp(task: Task): string | null {
   const stamps = [
     ...(task.workDone || []).map((item) => item.at),
     ...(task.workRemaining || []).map((item) => item.at),
@@ -52,6 +52,53 @@ function taskLatestStamp(task: Task): string | null {
     }
   }
   return latest;
+}
+
+function sameInstant(a: string, b: string) {
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
+/** Work items on this row that share the latest update timestamp. */
+export function latestEditedWorkItems(task: Task): {
+  at: string | null;
+  done: WorkItem[];
+  remaining: WorkItem[];
+} {
+  const at = taskLatestStamp(task);
+  if (!at) return { at: null, done: [], remaining: [] };
+
+  const done = (task.workDone || []).filter((item) => sameInstant(item.at, at));
+  const remaining = (task.workRemaining || []).filter((item) =>
+    sameInstant(item.at, at)
+  );
+
+  // If only row-level stamp matches (no item at that time), fall back to
+  // items that share the newest item-only stamp.
+  if (done.length === 0 && remaining.length === 0) {
+    const itemStamps = [
+      ...(task.workDone || []).map((item) => item.at),
+      ...(task.workRemaining || []).map((item) => item.at),
+    ].filter(Boolean) as string[];
+    let newestItem: string | null = null;
+    for (const stamp of itemStamps) {
+      if (!newestItem || new Date(stamp) > new Date(newestItem)) {
+        newestItem = stamp;
+      }
+    }
+    if (newestItem) {
+      return {
+        at: newestItem,
+        done: (task.workDone || []).filter((item) =>
+          sameInstant(item.at, newestItem!)
+        ),
+        remaining: (task.workRemaining || []).filter((item) =>
+          sameInstant(item.at, newestItem!)
+        ),
+      };
+    }
+  }
+
+  return { at, done, remaining };
 }
 
 export function latestWorkItemAt(tasks: Task[]) {

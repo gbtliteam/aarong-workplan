@@ -172,6 +172,7 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
                     <th>Days</th>
                     <th>% Done</th>
                     <th>Details</th>
+                    <th>Last Updated</th>
                   </tr>
                 </thead>
                 <tbody>
