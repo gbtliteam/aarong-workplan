@@ -42,7 +42,7 @@ export function CommandShell({
       <aside className="cmd-sidebar" aria-label="Admin navigation">
         <div className="cmd-brand">
           <img
-            src="/genesis-logo.png"
+            src="/genesis-logo-white.png"
             alt="Genesis Engineering Ltd."
             width={140}
             height={42}
