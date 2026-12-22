@@ -47,6 +47,9 @@ export function ProjectsPage({
   const [editTempStop, setEditTempStop] = useState(false);
   const [editTempStopReason, setEditTempStopReason] = useState("");
 
+  const [stoppingId, setStoppingId] = useState<string | null>(null);
+  const [stopReason, setStopReason] = useState("");
+
   const canCreate = initialUser.role === "super_admin";
   const canEdit = canCreate;
   const canManageUsers = initialUser.role === "super_admin";
@@ -56,10 +59,18 @@ export function ProjectsPage({
     [projects, editingId]
   );
 
+  const stoppingProject = useMemo(
+    () => projects.find((p) => p.id === stoppingId) || null,
+    [projects, stoppingId]
+  );
+
   useEffect(() => {
-    if (!editingProject) return;
+    if (!editingProject && !stoppingProject) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") cancelEdit();
+      if (e.key === "Escape") {
+        cancelEdit();
+        cancelStop();
+      }
     }
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
@@ -67,7 +78,19 @@ export function ProjectsPage({
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKey);
     };
-  }, [editingProject]);
+  }, [editingProject, stoppingProject]);
+
+  function startStop(project: ProjectCard) {
+    setStoppingId(project.id);
+    setStopReason(project.tempStopReason || "");
+    setError("");
+    setMessage("");
+  }
+
+  function cancelStop() {
+    setStoppingId(null);
+    setStopReason("");
+  }
 
   function startEdit(project: ProjectCard) {
     setEditingId(project.id);
@@ -186,6 +209,55 @@ export function ProjectsPage({
     const project = (await res.json()) as Project;
     setMessage(`Updated “${project.name}” — public /${project.slug}`);
     cancelEdit();
+    await refreshProjects();
+  }
+
+  async function saveStop(e: FormEvent) {
+    e.preventDefault();
+    if (!stoppingProject) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const res = await fetch(`/api/projects/${stoppingProject.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tempStop: true,
+        tempStopReason: stopReason.trim(),
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not stop project");
+      return;
+    }
+    setMessage(`“${stoppingProject.name}” marked as Temporary Stop`);
+    cancelStop();
+    await refreshProjects();
+  }
+
+  async function resumeProject() {
+    if (!stoppingProject) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const res = await fetch(`/api/projects/${stoppingProject.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tempStop: false,
+        tempStopReason: "",
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not resume project");
+      return;
+    }
+    setMessage(`“${stoppingProject.name}” resumed`);
+    cancelStop();
     await refreshProjects();
   }
 
@@ -385,6 +457,14 @@ export function ProjectsPage({
                       >
                         Edit
                       </button>
+                      <button
+                        type="button"
+                        className={project.tempStop ? "danger" : "ghost"}
+                        onClick={() => startStop(project)}
+                        disabled={busy}
+                      >
+                        {project.tempStop ? "Stopped" : "Stop"}
+                      </button>
                     </td>
                   )}
                 </tr>
@@ -503,6 +583,84 @@ export function ProjectsPage({
                     type="button"
                     className="ghost"
                     onClick={cancelEdit}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {stoppingProject &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={cancelStop}
+            role="presentation"
+          >
+            <div
+              className="modal-card user-edit-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="stop-project-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">Full project status</p>
+                  <h3 id="stop-project-title">Temporary Stop</h3>
+                  <p className="modal-sub">{stoppingProject.name}</p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={cancelStop}
+                  disabled={busy}
+                >
+                  Close
+                </button>
+              </div>
+
+              {error && <p className="error banner">{error}</p>}
+
+              <form className="task-form" onSubmit={saveStop}>
+                <label>
+                  Why stopped (details)
+                  <textarea
+                    rows={4}
+                    value={stopReason}
+                    onChange={(e) => setStopReason(e.target.value)}
+                    placeholder="Write why this project is temporarily stopped..."
+                    required
+                    autoFocus
+                  />
+                </label>
+                <div className="form-actions">
+                  <button type="submit" disabled={busy}>
+                    {busy
+                      ? "Saving..."
+                      : stoppingProject.tempStop
+                        ? "Update reason"
+                        : "Stop project"}
+                  </button>
+                  {stoppingProject.tempStop && (
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={resumeProject}
+                      disabled={busy}
+                    >
+                      Resume project
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={cancelStop}
                     disabled={busy}
                   >
                     Cancel
