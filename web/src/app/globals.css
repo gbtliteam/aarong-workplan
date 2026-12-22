@@ -1153,6 +1153,77 @@ button,
   padding: 0.12rem 0.45rem;
 }
 
+.cmd-tag.warn {
+  color: #b42318;
+  background: rgba(217, 45, 32, 0.12);
+}
+
+.temp-stop-banner {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.temp-stop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid #f04438;
+  background: linear-gradient(135deg, #fff1f0 0%, #ffe4e1 100%);
+  color: #b42318;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(217, 45, 32, 0.16);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.temp-stop-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(217, 45, 32, 0.24);
+}
+
+.temp-stop-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d92d20;
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.22);
+}
+
+.temp-stop-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #912018;
+  opacity: 0.85;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.temp-stop-reason {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.checkbox-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #d92d20;
+}
+
 .cmd-view-link {
   display: inline-flex !important;
   align-items: center;

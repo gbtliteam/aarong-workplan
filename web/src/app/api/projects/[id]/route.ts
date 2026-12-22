@@ -32,6 +32,8 @@ export async function PATCH(request: Request, context: Ctx) {
     slug?: string;
     submittedBy?: string;
     projectStartDate?: string;
+    tempStop?: boolean;
+    tempStopReason?: string;
   } | null;
 
   if (!body) {

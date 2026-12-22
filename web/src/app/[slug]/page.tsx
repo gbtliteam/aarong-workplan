@@ -36,5 +36,11 @@ export default async function PublicProjectPage({ params }: Props) {
   }
 
   const workplan = await getProjectWorkplan(project);
-  return <WorkplanView workplan={workplan} />;
+  return (
+    <WorkplanView
+      workplan={workplan}
+      tempStop={Boolean(project.tempStop)}
+      tempStopReason={project.tempStopReason || ""}
+    />
+  );
 }

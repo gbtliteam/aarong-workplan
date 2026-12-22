@@ -25,6 +25,9 @@ export type Project = {
   status: "active" | "archived";
   /** Uses existing aarong:workplan store — public view data stays as-is */
   legacyWorkplan: boolean;
+  /** Project-level temporary stop notice shown in public view header */
+  tempStop?: boolean;
+  tempStopReason?: string;
   createdAt: string;
   updatedAt: string;
 };

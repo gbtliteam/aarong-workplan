@@ -433,6 +433,8 @@ export async function updateProject(
     slug?: string;
     submittedBy?: string;
     projectStartDate?: string;
+    tempStop?: boolean;
+    tempStopReason?: string;
   }
 ): Promise<Project> {
   const platform = await ensurePlatform();
@@ -457,6 +459,13 @@ export async function updateProject(
     nextSlug = wanted;
   }
 
+  const nextTempStop =
+    typeof input.tempStop === "boolean" ? input.tempStop : current.tempStop;
+  const nextTempStopReason =
+    typeof input.tempStopReason === "string"
+      ? input.tempStopReason.trim()
+      : current.tempStopReason;
+
   const updated: Project = {
     ...current,
     name: input.name?.trim() || current.name,
@@ -465,22 +474,32 @@ export async function updateProject(
     submittedBy: input.submittedBy?.trim() || current.submittedBy,
     projectStartDate:
       input.projectStartDate?.trim() || current.projectStartDate,
+    tempStop: Boolean(nextTempStop),
+    tempStopReason: nextTempStop ? nextTempStopReason || "" : "",
     updatedAt: nowISO(),
   };
 
   platform.projects[index] = updated;
   await savePlatform(platform);
 
-  // Keep workplan header in sync with project meta
-  const workplan = await getProjectWorkplan(updated);
-  const synced: Workplan = {
-    ...workplan,
-    title: updated.name,
-    client: updated.client,
-    submittedBy: updated.submittedBy,
-    projectStartDate: updated.projectStartDate,
-  };
-  await saveProjectWorkplan(updated, synced);
+  // Only sync workplan header if header metadata actually changed
+  const headerChanged =
+    updated.name !== current.name ||
+    updated.client !== current.client ||
+    updated.submittedBy !== current.submittedBy ||
+    updated.projectStartDate !== current.projectStartDate;
+
+  if (headerChanged) {
+    const workplan = await getProjectWorkplan(updated);
+    const synced: Workplan = {
+      ...workplan,
+      title: updated.name,
+      client: updated.client,
+      submittedBy: updated.submittedBy,
+      projectStartDate: updated.projectStartDate,
+    };
+    await saveProjectWorkplan(updated, synced);
+  }
 
   return updated;
 }

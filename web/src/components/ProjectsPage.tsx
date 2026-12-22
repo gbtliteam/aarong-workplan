@@ -44,6 +44,8 @@ export function ProjectsPage({
   const [editSlug, setEditSlug] = useState("");
   const [editSubmittedBy, setEditSubmittedBy] = useState("");
   const [editStartDate, setEditStartDate] = useState("");
+  const [editTempStop, setEditTempStop] = useState(false);
+  const [editTempStopReason, setEditTempStopReason] = useState("");
 
   const canCreate = initialUser.role === "super_admin";
   const canEdit = canCreate;
@@ -74,6 +76,8 @@ export function ProjectsPage({
     setEditSlug(project.slug || "");
     setEditSubmittedBy(project.submittedBy || "");
     setEditStartDate(project.projectStartDate || "");
+    setEditTempStop(Boolean(project.tempStop));
+    setEditTempStopReason(project.tempStopReason || "");
     setError("");
     setMessage("");
   }
@@ -169,6 +173,8 @@ export function ProjectsPage({
         slug: editSlug.trim() || undefined,
         submittedBy: editSubmittedBy.trim() || undefined,
         projectStartDate: editStartDate || undefined,
+        tempStop: editTempStop,
+        tempStopReason: editTempStop ? editTempStopReason.trim() : "",
       }),
     });
     setBusy(false);
@@ -331,6 +337,9 @@ export function ProjectsPage({
                       {project.legacyWorkplan && (
                         <span className="cmd-tag">Live</span>
                       )}
+                      {project.tempStop && (
+                        <span className="cmd-tag warn">Temporary Stop</span>
+                      )}
                     </a>
                   </td>
                   <td>
@@ -467,6 +476,25 @@ export function ProjectsPage({
                     onChange={(e) => setEditStartDate(e.target.value)}
                   />
                 </label>
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={editTempStop}
+                    onChange={(e) => setEditTempStop(e.target.checked)}
+                  />
+                  <span>Temporary Stop (show highlighted notice in view header)</span>
+                </label>
+                {editTempStop && (
+                  <label>
+                    Why stopped (details)
+                    <textarea
+                      rows={3}
+                      value={editTempStopReason}
+                      onChange={(e) => setEditTempStopReason(e.target.value)}
+                      placeholder="Write the reason why this project is temporarily stopped..."
+                    />
+                  </label>
+                )}
                 <div className="form-actions">
                   <button type="submit" disabled={busy}>
                     {busy ? "Saving..." : "Save changes"}

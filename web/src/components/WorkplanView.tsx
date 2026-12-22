@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { TaskDetailsModal } from "@/components/TaskDetailsModal";
 import { TaskRow } from "@/components/TaskRow";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
@@ -22,10 +23,32 @@ const FILTERS: { id: TaskFilter; label: string }[] = [
   { id: "completed", label: "Completed Tasks" },
 ];
 
-export function WorkplanView({ workplan }: { workplan: Workplan }) {
+export function WorkplanView({
+  workplan,
+  tempStop = false,
+  tempStopReason = "",
+}: {
+  workplan: Workplan;
+  tempStop?: boolean;
+  tempStopReason?: string;
+}) {
   const today = todayISO();
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
+  const [stopModalOpen, setStopModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!stopModalOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setStopModalOpen(false);
+    }
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [stopModalOpen]);
 
   const filteredTasks = useMemo(
     () => filterTasks(workplan.tasks, filter, today),
@@ -106,6 +129,19 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
           )}
         </div>
         <p className="client">{workplan.client}</p>
+        {tempStop && (
+          <div className="temp-stop-banner" role="status">
+            <button
+              type="button"
+              className="temp-stop-btn"
+              onClick={() => setStopModalOpen(true)}
+            >
+              <span className="temp-stop-dot" aria-hidden />
+              <strong>Temporary Stop</strong>
+              <span className="temp-stop-hint">Click to see why</span>
+            </button>
+          </div>
+        )}
         <div className="meta-row">
           <div>
             <span className="label">Project start</span>
@@ -222,6 +258,50 @@ export function WorkplanView({ workplan }: { workplan: Workplan }) {
           onClose={() => setDetailsTask(null)}
         />
       )}
+
+      {stopModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={() => setStopModalOpen(false)}
+            role="presentation"
+          >
+            <div
+              className="modal-card user-edit-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="temp-stop-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">Project status</p>
+                  <h3 id="temp-stop-title">Temporary Stop</h3>
+                  <p className="modal-sub">{workplan.title}</p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => setStopModalOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+              <div className="pause-note" style={{ marginTop: "1rem" }}>
+                <div className="pause-note-head">
+                  <em className="status-badge paused">Temporary Stop</em>
+                  <strong>Why stopped</strong>
+                </div>
+                <p className="temp-stop-reason">
+                  {tempStopReason ||
+                    "Work on this project is temporarily stopped."}
+                </p>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
