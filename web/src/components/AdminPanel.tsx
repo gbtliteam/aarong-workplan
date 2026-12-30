@@ -25,8 +25,8 @@ type FormState = {
 };
 
 const emptyForm = (workplan: Workplan): FormState => ({
-  phase: workplan.phases[0] || "Detection System Work",
-  subPhase: "1st Fix Finishing Work",
+  phase: workplan.phases[0] || "General",
+  subPhase: "",
   location: "",
   description: "",
   manpower: "3",
@@ -98,18 +98,6 @@ export function AdminPanel({
   const [taskFilter, setTaskFilter] = useState<"all" | "running" | "completed">(
     "all"
   );
-
-  const subPhases = useMemo(() => {
-    const set = new Set(
-      workplan.tasks.map((t) => t.subPhase).filter(Boolean) as string[]
-    );
-    [
-      "1st Fix Finishing Work",
-      "2nd Fix Finishing Work",
-      "3rd Fix Finishing Work",
-    ].forEach((s) => set.add(s));
-    return Array.from(set);
-  }, [workplan.tasks]);
 
   const listedTasks = useMemo(() => {
     const tasks = workplan.tasks.slice();
@@ -420,28 +408,7 @@ export function AdminPanel({
         <h2>{editingId == null ? "Add task" : `Edit task #${editingId}`}</h2>
         <form className="task-form" onSubmit={saveTask}>
           <label>
-            Phase
-            <input
-              value={form.phase}
-              onChange={(e) => setForm({ ...form, phase: e.target.value })}
-              required
-            />
-          </label>
-          <label>
-            Sub phase
-            <input
-              list="subphases"
-              value={form.subPhase}
-              onChange={(e) => setForm({ ...form, subPhase: e.target.value })}
-            />
-            <datalist id="subphases">
-              {subPhases.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
-          </label>
-          <label>
-            Work Location
+            Task name
             <input
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
@@ -787,8 +754,7 @@ export function AdminPanel({
             <thead>
               <tr>
                 <th>SL</th>
-                <th>Sub phase</th>
-                <th>Location</th>
+                <th>Task name</th>
                 <th>Description</th>
                 <th>Engineer</th>
                 <th>Start</th>
@@ -806,7 +772,6 @@ export function AdminPanel({
                   }
                 >
                   <td>{task.id}</td>
-                  <td>{task.subPhase}</td>
                   <td>{task.location}</td>
                   <td>{task.description}</td>
                   <td>{task.engineer}</td>
