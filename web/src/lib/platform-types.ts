@@ -42,6 +42,8 @@ export type PlatformState = {
   users: User[];
   projects: Project[];
   members: ProjectMember[];
+  /** Set after first Aarong seed so a later delete is not undone */
+  seededAarong?: boolean;
 };
 
 export type PublicUser = Omit<User, "passwordHash">;

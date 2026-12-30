@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import {
   canAccessProject,
+  canManageProjects,
   canUpdateProjectMeta,
   getSessionUser,
 } from "@/lib/auth";
-import { getProject, updateProject } from "@/lib/platform";
+import { deleteProject, getProject, updateProject } from "@/lib/platform";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -53,6 +54,23 @@ export async function PATCH(request: Request, context: Ctx) {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Could not update project";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
+export async function DELETE(_request: Request, context: Ctx) {
+  const user = await getSessionUser();
+  if (!user || !canManageProjects(user)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  try {
+    const project = await deleteProject(id);
+    return NextResponse.json({ ok: true, project });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Could not delete project";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

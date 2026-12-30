@@ -160,6 +160,7 @@ export async function ensurePlatform(): Promise<PlatformState> {
     users: [...current.users],
     projects: [...current.projects],
     members: [...current.members],
+    seededAarong: current.seededAarong,
   };
 
   if (next.users.length === 0) {
@@ -167,8 +168,19 @@ export async function ensurePlatform(): Promise<PlatformState> {
     changed = true;
   }
 
-  if (!next.projects.some((p) => p.id === AARONG_PROJECT_ID)) {
+  if (
+    !next.seededAarong &&
+    !next.projects.some((p) => p.id === AARONG_PROJECT_ID)
+  ) {
     next.projects.unshift(seedAarongProject());
+    changed = true;
+  }
+
+  if (
+    !next.seededAarong &&
+    next.projects.some((p) => p.id === AARONG_PROJECT_ID)
+  ) {
+    next.seededAarong = true;
     changed = true;
   }
 
@@ -502,6 +514,33 @@ export async function updateProject(
   }
 
   return updated;
+}
+
+export async function deleteProject(id: string): Promise<Project> {
+  const platform = await ensurePlatform();
+  const project = platform.projects.find((p) => p.id === id);
+  if (!project) throw new Error("Project not found");
+
+  platform.projects = platform.projects.filter((p) => p.id !== id);
+  platform.members = platform.members.filter((m) => m.projectId !== id);
+  await savePlatform(platform);
+
+  // Never delete aarong:workplan. Only drop isolated project stores.
+  if (!project.legacyWorkplan) {
+    if (hasRedis()) {
+      await redis().del(projectWorkplanKey(project.id));
+    } else {
+      try {
+        await fs.unlink(
+          path.join(process.cwd(), "data", `workplan-${project.id}.json`)
+        );
+      } catch {
+        // already gone
+      }
+    }
+  }
+
+  return project;
 }
 
 function projectWorkplanKey(projectId: string) {

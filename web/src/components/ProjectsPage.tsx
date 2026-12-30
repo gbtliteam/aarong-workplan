@@ -49,11 +49,14 @@ export function ProjectsPage({
 
   const [stoppingId, setStoppingId] = useState<string | null>(null);
   const [stopReason, setStopReason] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
 
   const canCreate =
     initialUser.role === "super_admin" ||
     initialUser.role === "project_admin";
   const canEdit = canCreate;
+  const canDelete = initialUser.role === "super_admin";
   const canManageUsers = initialUser.role === "super_admin";
 
   const editingProject = useMemo(
@@ -66,12 +69,18 @@ export function ProjectsPage({
     [projects, stoppingId]
   );
 
+  const deletingProject = useMemo(
+    () => projects.find((p) => p.id === deletingId) || null,
+    [projects, deletingId]
+  );
+
   useEffect(() => {
-    if (!editingProject && !stoppingProject) return;
+    if (!editingProject && !stoppingProject && !deletingProject) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         cancelEdit();
         cancelStop();
+        cancelDelete();
       }
     }
     document.body.style.overflow = "hidden";
@@ -80,7 +89,7 @@ export function ProjectsPage({
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKey);
     };
-  }, [editingProject, stoppingProject]);
+  }, [editingProject, stoppingProject, deletingProject]);
 
   function startStop(project: ProjectCard) {
     setStoppingId(project.id);
@@ -92,6 +101,18 @@ export function ProjectsPage({
   function cancelStop() {
     setStoppingId(null);
     setStopReason("");
+  }
+
+  function startDelete(project: ProjectCard) {
+    setDeletingId(project.id);
+    setDeleteConfirm("");
+    setError("");
+    setMessage("");
+  }
+
+  function cancelDelete() {
+    setDeletingId(null);
+    setDeleteConfirm("");
   }
 
   function startEdit(project: ProjectCard) {
@@ -260,6 +281,30 @@ export function ProjectsPage({
     }
     setMessage(`“${stoppingProject.name}” resumed`);
     cancelStop();
+    await refreshProjects();
+  }
+
+  async function confirmDelete(e: FormEvent) {
+    e.preventDefault();
+    if (!deletingProject) return;
+    if (deleteConfirm.trim() !== deletingProject.name) {
+      setError("Type the project name to confirm delete");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const res = await fetch(`/api/projects/${deletingProject.id}`, {
+      method: "DELETE",
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not delete project");
+      return;
+    }
+    setMessage(`Deleted “${deletingProject.name}”`);
+    cancelDelete();
     await refreshProjects();
   }
 
@@ -467,6 +512,16 @@ export function ProjectsPage({
                       >
                         {project.tempStop ? "Stopped" : "Stop"}
                       </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => startDelete(project)}
+                          disabled={busy}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </td>
                   )}
                 </tr>
@@ -663,6 +718,74 @@ export function ProjectsPage({
                     type="button"
                     className="ghost"
                     onClick={cancelStop}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {deletingProject &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={cancelDelete}
+            role="presentation"
+          >
+            <div
+              className="modal-card user-edit-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-project-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">Super admin</p>
+                  <h3 id="delete-project-title">Delete project</h3>
+                  <p className="modal-sub">{deletingProject.name}</p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={cancelDelete}
+                  disabled={busy}
+                >
+                  Close
+                </button>
+              </div>
+
+              {error && <p className="error banner">{error}</p>}
+
+              <form className="task-form" onSubmit={confirmDelete}>
+                <p className="hint">
+                  This removes the project from the list and unpublishes{" "}
+                  <strong>/{deletingProject.slug}</strong>. Type the project
+                  name to confirm.
+                </p>
+                <label>
+                  Project name
+                  <input
+                    value={deleteConfirm}
+                    onChange={(e) => setDeleteConfirm(e.target.value)}
+                    placeholder={deletingProject.name}
+                    autoFocus
+                    required
+                  />
+                </label>
+                <div className="form-actions">
+                  <button type="submit" className="danger" disabled={busy}>
+                    {busy ? "Deleting..." : "Delete project"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={cancelDelete}
                     disabled={busy}
                   >
                     Cancel
