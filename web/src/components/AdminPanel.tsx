@@ -3,13 +3,14 @@
 import { FormEvent, useMemo, useState } from "react";
 import { CommandShell } from "@/components/CommandShell";
 import { calcDays, formatDateTime, nowISO } from "@/lib/dates";
-import { calcWorkPercent } from "@/lib/task";
+import { calcWorkPercent, displayTaskName } from "@/lib/task";
 import type { PublicUser } from "@/lib/platform-types";
 import type { Task, WorkItem, Workplan } from "@/lib/types";
 
 type FormState = {
   phase: string;
   subPhase: string;
+  name: string;
   location: string;
   description: string;
   manpower: string;
@@ -27,6 +28,7 @@ type FormState = {
 const emptyForm = (workplan: Workplan): FormState => ({
   phase: workplan.phases[0] || "General",
   subPhase: "",
+  name: "",
   location: "",
   description: "",
   manpower: "3",
@@ -45,6 +47,7 @@ function taskToForm(task: Task): FormState {
   return {
     phase: task.phase,
     subPhase: task.subPhase,
+    name: task.name || "",
     location: task.location,
     description: task.description,
     manpower: String(task.manpower),
@@ -267,6 +270,7 @@ export function AdminPanel({
     const payload = {
       phase: form.phase,
       subPhase: form.subPhase,
+      name: form.name,
       location: form.location,
       description: form.description,
       manpower: Number(form.manpower) || 0,
@@ -407,6 +411,14 @@ export function AdminPanel({
       <section className="editor-card">
         <h2>{editingId == null ? "Add task" : `Edit task #${editingId}`}</h2>
         <form className="task-form" onSubmit={saveTask}>
+          <label>
+            Task Name
+            <input
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+            />
+          </label>
           <label>
             Work Location
             <input
@@ -754,6 +766,7 @@ export function AdminPanel({
             <thead>
               <tr>
                 <th>SL</th>
+                <th>Task Name</th>
                 <th>Location</th>
                 <th>Description</th>
                 <th>Engineer</th>
@@ -772,6 +785,7 @@ export function AdminPanel({
                   }
                 >
                   <td>{task.id}</td>
+                  <td>{displayTaskName(task)}</td>
                   <td>{task.location}</td>
                   <td>{task.description}</td>
                   <td>{task.engineer}</td>

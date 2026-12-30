@@ -13,7 +13,11 @@ import {
   statusOf,
   type TaskFilter,
 } from "@/lib/filters";
-import { latestUpdatedTask, latestWorkItemAt } from "@/lib/task";
+import {
+  displayTaskName,
+  latestUpdatedTask,
+  latestWorkItemAt,
+} from "@/lib/task";
 import type { Task, Workplan } from "@/lib/types";
 
 const FILTERS: { id: TaskFilter; label: string }[] = [
@@ -118,7 +122,7 @@ export function WorkplanView({
               type="button"
               className="last-updated-text last-updated-btn"
               onClick={() => setDetailsTask(lastTask)}
-              title={`Show last updated row: ${lastTask.location}`}
+              title={`Show last updated row: ${displayTaskName(lastTask)}`}
             >
               Last Updated: {formatDateTime(lastUpdated)}
             </button>
@@ -199,6 +203,7 @@ export function WorkplanView({
                 <thead>
                   <tr>
                     <th>SL</th>
+                    <th>Task Name</th>
                     <th>Work Location</th>
                     <th>Description</th>
                     <th>Manpower</th>

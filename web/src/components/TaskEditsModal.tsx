@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { latestEditedWorkItems } from "@/lib/task";
+import { displayTaskName, latestEditedWorkItems } from "@/lib/task";
 import type { Task, WorkItem } from "@/lib/types";
 
 function EditItem({ item, kind }: { item: WorkItem; kind: "ok" | "pending" }) {
@@ -56,7 +56,7 @@ export function TaskEditsModal({
         <div className="modal-head">
           <div>
             <p className="eyebrow">Row #{task.id} · Last edits</p>
-            <h3 id={`task-edits-${task.id}`}>{task.location}</h3>
+            <h3 id={`task-edits-${task.id}`}>{displayTaskName(task)}</h3>
             <p className="modal-sub">
               Updated {formatDateTime(edits.at || task.workUpdatedAt)}
             </p>

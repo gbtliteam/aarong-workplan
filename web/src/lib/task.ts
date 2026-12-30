@@ -170,6 +170,7 @@ export function normalizeTask(
     id,
     phase: input.phase?.trim() || "Detection System Work",
     subPhase: input.subPhase?.trim() || "",
+    name: input.name?.trim() || previous?.name || "",
     location: input.location?.trim() || "",
     description: input.description?.trim() || "",
     manpower: Number(input.manpower) || 0,
@@ -195,6 +196,10 @@ export function calcWorkPercent(doneCount: number, remainingCount: number) {
   const total = doneCount + remainingCount;
   if (total <= 0) return 0;
   return Math.round((doneCount / total) * 100);
+}
+
+export function displayTaskName(task: Task) {
+  return task.name?.trim() || task.location || "Untitled";
 }
 
 export function hasWorkDetails(task: Task) {

@@ -7,6 +7,7 @@ export type Task = {
   id: number;
   phase: string;
   subPhase: string;
+  name?: string;
   location: string;
   description: string;
   manpower: number;

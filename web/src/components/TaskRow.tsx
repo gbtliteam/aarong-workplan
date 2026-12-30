@@ -12,7 +12,7 @@ import { TaskDetailsModal } from "@/components/TaskDetailsModal";
 import { TaskEditsModal } from "@/components/TaskEditsModal";
 import { formatDate } from "@/lib/dates";
 import type { RunBadge } from "@/lib/filters";
-import { taskLatestStamp } from "@/lib/task";
+import { displayTaskName, taskLatestStamp } from "@/lib/task";
 import type { Task } from "@/lib/types";
 
 export function TaskRow({
@@ -98,12 +98,12 @@ export function TaskRow({
         }}
         tabIndex={0}
         role="button"
-        aria-label={`Show details for ${task.location}`}
+        aria-label={`Show details for ${displayTaskName(task)}`}
       >
         <td data-label="SL">{task.id}</td>
-        <td data-label="Work Location">
+        <td data-label="Task Name">
           <div className="location-cell">
-            <span>{task.location}</span>
+            <span>{displayTaskName(task)}</span>
             {badge === "in-progress" && (
               <em className="status-badge in-progress">In Progress</em>
             )}
@@ -129,6 +129,7 @@ export function TaskRow({
             )}
           </div>
         </td>
+        <td data-label="Work Location">{task.location}</td>
         <td data-label="Description">{task.description}</td>
         <td data-label="Manpower">{task.manpower || "—"}</td>
         <td data-label="Engineer">{task.engineer || "—"}</td>

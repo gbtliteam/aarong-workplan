@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { displayTaskName } from "@/lib/task";
 import type { Task, WorkItem } from "@/lib/types";
 
 function WorkItemRow({
@@ -67,8 +68,11 @@ export function TaskDetailsModal({
         <div className="modal-head">
           <div>
             <p className="eyebrow">Work process · Row #{task.id}</p>
-            <h3 id={`task-detail-${task.id}`}>{task.location}</h3>
-            <p className="modal-sub">{task.description}</p>
+            <h3 id={`task-detail-${task.id}`}>{displayTaskName(task)}</h3>
+            <p className="modal-sub">
+              {task.location}
+              {task.description ? ` · ${task.description}` : ""}
+            </p>
           </div>
           <button type="button" className="ghost" onClick={onClose}>
             Close
