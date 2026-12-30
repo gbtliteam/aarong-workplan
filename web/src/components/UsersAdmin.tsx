@@ -52,6 +52,10 @@ export function UsersAdmin({
   const [editPassword, setEditPassword] = useState("");
   const [editActive, setEditActive] = useState(true);
 
+  const [passwordUserId, setPasswordUserId] = useState<string | null>(null);
+  const [adminNewPassword, setAdminNewPassword] = useState("");
+  const [adminConfirmPassword, setAdminConfirmPassword] = useState("");
+
   const assignableUsers = useMemo(
     () => users.filter((u) => u.role !== "super_admin" && u.active),
     [users]
@@ -62,10 +66,18 @@ export function UsersAdmin({
     [users, editingId]
   );
 
+  const passwordUser = useMemo(
+    () => users.find((u) => u.id === passwordUserId) || null,
+    [users, passwordUserId]
+  );
+
   useEffect(() => {
-    if (!editingUser) return;
+    if (!editingUser && !passwordUser) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") cancelEdit();
+      if (e.key === "Escape") {
+        cancelEdit();
+        cancelPasswordReset();
+      }
     }
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
@@ -73,7 +85,7 @@ export function UsersAdmin({
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKey);
     };
-  }, [editingUser]);
+  }, [editingUser, passwordUser]);
 
   function startEdit(user: UserRow) {
     setEditingId(user.id);
@@ -91,6 +103,20 @@ export function UsersAdmin({
     setEditingId(null);
     setEditName("");
     setEditPassword("");
+  }
+
+  function startPasswordReset(user: UserRow) {
+    setPasswordUserId(user.id);
+    setAdminNewPassword("");
+    setAdminConfirmPassword("");
+    setError("");
+    setMessage("");
+  }
+
+  function cancelPasswordReset() {
+    setPasswordUserId(null);
+    setAdminNewPassword("");
+    setAdminConfirmPassword("");
   }
 
   async function refresh() {
@@ -187,6 +213,37 @@ export function UsersAdmin({
     }
     setMessage(`Updated “${editName.trim()}”`);
     cancelEdit();
+    await refresh();
+  }
+
+  async function saveAdminPassword(e: FormEvent) {
+    e.preventDefault();
+    if (!passwordUser) return;
+    const next = adminNewPassword.trim();
+    if (next.length < 6) {
+      setError("Password must be at least 6 characters");
+      return;
+    }
+    if (next !== adminConfirmPassword.trim()) {
+      setError("New password and confirm password do not match");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const res = await fetch(`/api/users/${passwordUser.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: next }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Could not change password");
+      return;
+    }
+    setMessage(`Password updated for “${passwordUser.name}”`);
+    cancelPasswordReset();
     await refresh();
   }
 
@@ -415,6 +472,14 @@ export function UsersAdmin({
                     >
                       Edit
                     </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => startPasswordReset(user)}
+                      disabled={busy}
+                    >
+                      Set password
+                    </button>
                     {user.role !== "super_admin" &&
                       user.id !== currentUserId && (
                         <button
@@ -520,7 +585,7 @@ export function UsersAdmin({
                     type="text"
                     value={editPassword}
                     onChange={(e) => setEditPassword(e.target.value)}
-                    placeholder="Leave blank to keep current"
+                    placeholder="Leave blank to keep current — current password not needed"
                   />
                 </label>
                 <div className="form-actions">
@@ -531,6 +596,86 @@ export function UsersAdmin({
                     type="button"
                     className="ghost"
                     onClick={cancelEdit}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {passwordUser &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={cancelPasswordReset}
+            role="presentation"
+          >
+            <div
+              className="modal-card user-edit-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="set-password-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">Users</p>
+                  <h3 id="set-password-title">Set password</h3>
+                  <p className="modal-sub">
+                    {passwordUser.name} · {passwordUser.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={cancelPasswordReset}
+                  disabled={busy}
+                >
+                  Close
+                </button>
+              </div>
+
+              {error && <p className="error banner">{error}</p>}
+
+              <form className="task-form" onSubmit={saveAdminPassword}>
+                <p className="hint">
+                  Admin can set a new password without the user&apos;s current
+                  password.
+                </p>
+                <label>
+                  New password
+                  <input
+                    type="text"
+                    value={adminNewPassword}
+                    onChange={(e) => setAdminNewPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoFocus
+                  />
+                </label>
+                <label>
+                  Confirm new password
+                  <input
+                    type="text"
+                    value={adminConfirmPassword}
+                    onChange={(e) => setAdminConfirmPassword(e.target.value)}
+                    required
+                    minLength={6}
+                  />
+                </label>
+                <div className="form-actions">
+                  <button type="submit" disabled={busy}>
+                    {busy ? "Saving..." : "Update password"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={cancelPasswordReset}
                     disabled={busy}
                   >
                     Cancel

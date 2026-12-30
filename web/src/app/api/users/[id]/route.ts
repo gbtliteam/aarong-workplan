@@ -23,6 +23,13 @@ export async function PATCH(request: Request, context: Ctx) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
+  if (body.password !== undefined && body.password.trim().length < 6) {
+    return NextResponse.json(
+      { error: "Password must be at least 6 characters" },
+      { status: 400 }
+    );
+  }
+
   try {
     const updated = await updateUser(id, body);
     return NextResponse.json(updated);
