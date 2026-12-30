@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { cache } from "react";
 import { Redis } from "@upstash/redis";
 import { nowISO } from "./dates";
-import { hashPassword } from "./password";
+import { hashPassword, verifyPasswordHash } from "./password";
 import { getWorkplan, saveWorkplan } from "./store";
 import type { Workplan } from "./types";
 import type {
@@ -351,6 +351,33 @@ export async function updateUser(
   }
   await savePlatform(platform);
   return toPublicUser(platform.users[index]);
+}
+
+export async function changeOwnPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  const platform = await ensurePlatform();
+  const index = platform.users.findIndex((u) => u.id === userId && u.active);
+  if (index < 0) throw new Error("User not found");
+
+  const current = platform.users[index];
+  if (!verifyPasswordHash(currentPassword, current.passwordHash)) {
+    throw new Error("Current password is incorrect");
+  }
+  if (newPassword.trim().length < 6) {
+    throw new Error("New password must be at least 6 characters");
+  }
+  if (currentPassword === newPassword) {
+    throw new Error("New password must be different");
+  }
+
+  platform.users[index] = {
+    ...current,
+    passwordHash: hashPassword(newPassword),
+  };
+  await savePlatform(platform);
 }
 
 export async function setProjectMember(input: {
