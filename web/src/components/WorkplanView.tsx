@@ -199,7 +199,7 @@ export function WorkplanView({
                 <thead>
                   <tr>
                     <th>SL</th>
-                    <th>Task name</th>
+                    <th>Work Location</th>
                     <th>Description</th>
                     <th>Manpower</th>
                     <th>Engineer</th>

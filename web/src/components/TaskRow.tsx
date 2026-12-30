@@ -101,7 +101,7 @@ export function TaskRow({
         aria-label={`Show details for ${task.location}`}
       >
         <td data-label="SL">{task.id}</td>
-        <td data-label="Task name">
+        <td data-label="Work Location">
           <div className="location-cell">
             <span>{task.location}</span>
             {badge === "in-progress" && (

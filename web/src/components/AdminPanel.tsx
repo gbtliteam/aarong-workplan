@@ -408,7 +408,7 @@ export function AdminPanel({
         <h2>{editingId == null ? "Add task" : `Edit task #${editingId}`}</h2>
         <form className="task-form" onSubmit={saveTask}>
           <label>
-            Task name
+            Work Location
             <input
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
@@ -754,7 +754,7 @@ export function AdminPanel({
             <thead>
               <tr>
                 <th>SL</th>
-                <th>Task name</th>
+                <th>Location</th>
                 <th>Description</th>
                 <th>Engineer</th>
                 <th>Start</th>
