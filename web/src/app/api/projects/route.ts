@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { canManageProjects, getSessionUser } from "@/lib/auth";
+import { canCreateProjects, getSessionUser } from "@/lib/auth";
 import { dashboardKpis, projectSummary } from "@/lib/dashboard";
 import {
   createProject,
   getProjectWorkplan,
   listProjectsForUser,
+  setProjectMember,
 } from "@/lib/platform";
 
 export async function GET() {
@@ -32,7 +33,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const user = await getSessionUser();
-  if (!user || !canManageProjects(user)) {
+  if (!user || !canCreateProjects(user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -56,6 +57,13 @@ export async function POST(request: Request) {
       submittedBy: body.submittedBy,
       projectStartDate: body.projectStartDate,
     });
+    if (user.role !== "super_admin") {
+      await setProjectMember({
+        userId: user.id,
+        projectId: project.id,
+        role: "project_admin",
+      });
+    }
     return NextResponse.json(project, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Create failed";

@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
-import { canManageProjects, getSessionUser } from "@/lib/auth";
+import {
+  canAccessProject,
+  canUpdateProjectMeta,
+  getSessionUser,
+} from "@/lib/auth";
 import { getProject, updateProject } from "@/lib/platform";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: Ctx) {
   const user = await getSessionUser();
-  if (!user) {
+  const { id } = await context.params;
+  if (!user || !(await canAccessProject(user, id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await context.params;
   const project = await getProject(id);
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
@@ -21,11 +25,10 @@ export async function GET(_request: Request, context: Ctx) {
 
 export async function PATCH(request: Request, context: Ctx) {
   const user = await getSessionUser();
-  if (!user || !canManageProjects(user)) {
+  const { id } = await context.params;
+  if (!user || !(await canUpdateProjectMeta(user, id))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as {
     name?: string;
     client?: string;

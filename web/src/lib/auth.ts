@@ -145,6 +145,19 @@ export function canManageProjects(user: User) {
   return user.role === "super_admin";
 }
 
+export function canCreateProjects(user: User) {
+  return user.role === "super_admin" || user.role === "project_admin";
+}
+
+export async function canUpdateProjectMeta(user: User, projectId: string) {
+  if (user.role === "super_admin") return true;
+  const membership = await getMembership(user.id, projectId);
+  if (!membership) return false;
+  return (
+    user.role === "project_admin" || membership.role === "project_admin"
+  );
+}
+
 export async function canAccessProject(user: User, projectId: string) {
   if (user.role === "super_admin") return true;
   return Boolean(await getMembership(user.id, projectId));

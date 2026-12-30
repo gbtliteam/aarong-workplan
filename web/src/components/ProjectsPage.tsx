@@ -50,7 +50,9 @@ export function ProjectsPage({
   const [stoppingId, setStoppingId] = useState<string | null>(null);
   const [stopReason, setStopReason] = useState("");
 
-  const canCreate = initialUser.role === "super_admin";
+  const canCreate =
+    initialUser.role === "super_admin" ||
+    initialUser.role === "project_admin";
   const canEdit = canCreate;
   const canManageUsers = initialUser.role === "super_admin";
 
