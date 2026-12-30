@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { cache } from "react";
 import { Redis } from "@upstash/redis";
 import type { Workplan } from "./types";
 
@@ -114,7 +115,11 @@ async function writeGitHubStore(data: Workplan): Promise<Workplan> {
   return data;
 }
 
-export async function getWorkplan(): Promise<Workplan> {
+const PROCESS_TTL_MS = 4000;
+let processWorkplan: { at: number; data: Workplan } | null = null;
+const requestWorkplan = cache((): { data: Workplan | null } => ({ data: null }));
+
+async function readWorkplanUncached(): Promise<Workplan> {
   if (hasRedis()) {
     const cached = await redis().get<Workplan>(REDIS_KEY);
     if (cached) return cached;
@@ -136,9 +141,33 @@ export async function getWorkplan(): Promise<Workplan> {
   return readFileStore();
 }
 
+export async function getWorkplan(): Promise<Workplan> {
+  const slot = requestWorkplan();
+  if (slot.data) return slot.data;
+
+  if (
+    processWorkplan &&
+    Date.now() - processWorkplan.at < PROCESS_TTL_MS
+  ) {
+    slot.data = processWorkplan.data;
+    return slot.data;
+  }
+
+  const data = await readWorkplanUncached();
+  slot.data = data;
+  processWorkplan = { at: Date.now(), data };
+  return data;
+}
+
+function rememberWorkplan(data: Workplan) {
+  requestWorkplan().data = data;
+  processWorkplan = { at: Date.now(), data };
+}
+
 export async function saveWorkplan(data: Workplan): Promise<Workplan> {
   if (hasRedis()) {
     await redis().set(REDIS_KEY, data);
+    rememberWorkplan(data);
     return data;
   }
 
@@ -150,11 +179,13 @@ export async function saveWorkplan(data: Workplan): Promise<Workplan> {
     } catch {
       // ignore read-only filesystem on Vercel
     }
+    rememberWorkplan(saved);
     return saved;
   }
 
   try {
     await writeFileStore(data);
+    rememberWorkplan(data);
     return data;
   } catch (error) {
     const message =

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -10,37 +11,39 @@ import {
 
 type Props = { params: Promise<{ slug: string }> };
 
+const loadPublicProject = cache(async (slug: string) => {
+  if (!slug || isReservedSlug(slug)) return null;
+  const project = await getProjectBySlug(slug);
+  if (!project) return null;
+  const workplan = await getProjectWorkplan(project);
+  return { project, workplan };
+});
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
-  if (!project) {
+  const loaded = await loadPublicProject(slug);
+  if (!loaded) {
     return { title: "Not found" };
   }
   return {
-    title: `${project.name} Workplan`,
-    description: `${project.client} — Genesis Engineering Ltd.`,
+    title: `${loaded.project.name} Workplan`,
+    description: `${loaded.project.client} — Genesis Engineering Ltd.`,
   };
 }
 
 export default async function PublicProjectPage({ params }: Props) {
   await connection();
   const { slug } = await params;
-
-  if (!slug || isReservedSlug(slug)) {
+  const loaded = await loadPublicProject(slug);
+  if (!loaded) {
     notFound();
   }
 
-  const project = await getProjectBySlug(slug);
-  if (!project) {
-    notFound();
-  }
-
-  const workplan = await getProjectWorkplan(project);
   return (
     <WorkplanView
-      workplan={workplan}
-      tempStop={Boolean(project.tempStop)}
-      tempStopReason={project.tempStopReason || ""}
+      workplan={loaded.workplan}
+      tempStop={Boolean(loaded.project.tempStop)}
+      tempStopReason={loaded.project.tempStopReason || ""}
     />
   );
 }

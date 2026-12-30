@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
+import { cache } from "react";
 import { Redis } from "@upstash/redis";
 import { nowISO } from "./dates";
 import { hashPassword } from "./password";
@@ -67,7 +68,21 @@ async function writeFilePlatform(data: PlatformState) {
   await fs.writeFile(FILE_PATH, JSON.stringify(data, null, 2), "utf8");
 }
 
-export async function getPlatform(): Promise<PlatformState> {
+const PROCESS_TTL_MS = 4000;
+let processPlatform: { at: number; data: PlatformState } | null = null;
+const requestPlatform = cache((): { data: PlatformState | null } => ({
+  data: null,
+}));
+const requestWorkplans = cache(
+  (): Map<string, Workplan> => new Map()
+);
+
+function rememberPlatform(data: PlatformState) {
+  requestPlatform().data = data;
+  processPlatform = { at: Date.now(), data };
+}
+
+async function readPlatformUncached(): Promise<PlatformState> {
   if (hasRedis()) {
     const cached = await redis().get<PlatformState>(REDIS_KEY);
     if (cached) return cached;
@@ -78,12 +93,31 @@ export async function getPlatform(): Promise<PlatformState> {
   return emptyPlatform();
 }
 
+export async function getPlatform(): Promise<PlatformState> {
+  const slot = requestPlatform();
+  if (slot.data) return slot.data;
+
+  if (
+    processPlatform &&
+    Date.now() - processPlatform.at < PROCESS_TTL_MS
+  ) {
+    slot.data = processPlatform.data;
+    return slot.data;
+  }
+
+  const data = await readPlatformUncached();
+  rememberPlatform(data);
+  return data;
+}
+
 export async function savePlatform(data: PlatformState): Promise<PlatformState> {
   if (hasRedis()) {
     await redis().set(REDIS_KEY, data);
+    rememberPlatform(data);
     return data;
   }
   await writeFilePlatform(data);
+  rememberPlatform(data);
   return data;
 }
 
@@ -548,40 +582,53 @@ function projectWorkplanKey(projectId: string) {
 }
 
 export async function getProjectWorkplan(project: Project): Promise<Workplan> {
+  const memo = requestWorkplans();
+  const hit = memo.get(project.id);
+  if (hit) return hit;
+
+  let data: Workplan;
   if (project.legacyWorkplan) {
     // Public view source — read only through existing store, no schema rewrite
-    return getWorkplan();
-  }
-
-  if (hasRedis()) {
+    data = await getWorkplan();
+  } else if (hasRedis()) {
     const cached = await redis().get<Workplan>(projectWorkplanKey(project.id));
-    if (cached) return cached;
+    data = cached || {
+      title: project.name,
+      submittedBy: project.submittedBy,
+      client: project.client,
+      projectStartDate: project.projectStartDate,
+      phases: ["General"],
+      tasks: [],
+    };
   } else {
     try {
       const raw = await fs.readFile(
         path.join(process.cwd(), "data", `workplan-${project.id}.json`),
         "utf8"
       );
-      return JSON.parse(raw) as Workplan;
+      data = JSON.parse(raw) as Workplan;
     } catch {
-      // fall through
+      data = {
+        title: project.name,
+        submittedBy: project.submittedBy,
+        client: project.client,
+        projectStartDate: project.projectStartDate,
+        phases: ["General"],
+        tasks: [],
+      };
     }
   }
 
-  return {
-    title: project.name,
-    submittedBy: project.submittedBy,
-    client: project.client,
-    projectStartDate: project.projectStartDate,
-    phases: ["General"],
-    tasks: [],
-  };
+  memo.set(project.id, data);
+  return data;
 }
 
 export async function saveProjectWorkplan(
   project: Project,
   data: Workplan
 ): Promise<Workplan> {
+  requestWorkplans().set(project.id, data);
+
   if (project.legacyWorkplan) {
     return saveWorkplan(data);
   }
