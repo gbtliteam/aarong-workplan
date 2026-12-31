@@ -10,6 +10,7 @@ import {
   groupTasks,
   isPaused,
   runBadge,
+  sortInProgressFirst,
   statusOf,
   type TaskFilter,
 } from "@/lib/filters";
@@ -70,15 +71,26 @@ export function WorkplanView({
       return [{ subPhase: "Completed Tasks", tasks: filteredTasks }];
     }
 
-    // All Tasks: incomplete first (by sub-phase), completed last
+    // All Tasks: In Progress first, then other incomplete, completed last
     const incomplete = filteredTasks.filter((task) => task.percentDone < 100);
     const completed = filteredTasks.filter((task) => task.percentDone >= 100);
-    const groupsList = groupTasks(incomplete);
+    const inProgress = sortInProgressFirst(
+      incomplete.filter((task) => runBadge(task, today) === "in-progress"),
+      today
+    );
+    const rest = incomplete.filter(
+      (task) => runBadge(task, today) !== "in-progress"
+    );
+    const groupsList: { subPhase: string; tasks: Task[] }[] = [];
+    if (inProgress.length > 0) {
+      groupsList.push({ subPhase: "In Progress", tasks: inProgress });
+    }
+    groupsList.push(...groupTasks(rest));
     if (completed.length > 0) {
       groupsList.push({ subPhase: "Completed Tasks", tasks: completed });
     }
     return groupsList;
-  }, [filteredTasks, filter]);
+  }, [filteredTasks, filter, today]);
 
   const lastUpdated = latestWorkItemAt(workplan.tasks);
   const lastTask = useMemo(

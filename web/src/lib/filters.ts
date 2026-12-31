@@ -1,3 +1,4 @@
+import { taskLatestStamp } from "./task";
 import type { Task } from "./types";
 
 export type TaskFilter = "all" | "running" | "paused" | "completed";
@@ -34,6 +35,30 @@ function runningRank(task: Task, today: string) {
   return 2;
 }
 
+function latestStampMs(task: Task) {
+  const stamp = taskLatestStamp(task) || task.updatedAt || task.start || "";
+  const ms = stamp ? new Date(stamp).getTime() : 0;
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+export function sortInProgressFirst(tasks: Task[], today: string) {
+  return tasks.slice().sort((a, b) => {
+    const rankDiff = runningRank(a, today) - runningRank(b, today);
+    if (rankDiff !== 0) return rankDiff;
+
+    // Newly started / recently updated in-progress tasks first
+    if (runningRank(a, today) === 0) {
+      const recency = latestStampMs(b) - latestStampMs(a);
+      if (recency !== 0) return recency;
+    }
+
+    const aKey = a.start || "9999-12-31";
+    const bKey = b.start || "9999-12-31";
+    if (aKey !== bKey) return aKey.localeCompare(bKey);
+    return a.id - b.id;
+  });
+}
+
 export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
   if (filter === "completed") {
     return tasks.filter(isCompleted);
@@ -49,19 +74,10 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
   }
 
   if (filter === "running") {
-    return tasks
-      .filter((task) => !isCompleted(task))
-      .slice()
-      .sort((a, b) => {
-        // In Progress → Paused → Upcoming (by start ASC)
-        const rankDiff = runningRank(a, today) - runningRank(b, today);
-        if (rankDiff !== 0) return rankDiff;
-
-        const aKey = a.start || "9999-12-31";
-        const bKey = b.start || "9999-12-31";
-        if (aKey !== bKey) return aKey.localeCompare(bKey);
-        return a.id - b.id;
-      });
+    return sortInProgressFirst(
+      tasks.filter((task) => !isCompleted(task)),
+      today
+    );
   }
 
   return tasks;
